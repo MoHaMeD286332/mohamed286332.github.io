@@ -16,6 +16,18 @@
         ".validate": "$pid.matches(/^p[a-z0-9]{4,12}$/)"
       }
     },
+    "freq": {
+      "$pid": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "facc": {
+      "$pid": {
+        ".read": true,
+        ".write": true
+      }
+    },
     "finv": {
       "$pid": {
         ".read": true,

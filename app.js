@@ -120,7 +120,7 @@ async function sha(s){
   try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
   catch (e) { let h = 5381; for (const ch of s) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return "x" + h.toString(16); }
 }
-const profile = () => ({ pid, name: ls.get("dg_name") || "", av: myAv, seen: bytesToB64(mySeen), stats, friends });
+const profile = () => ({ pid, name: ls.get("dg_name") || "", av: myAv, seen: bytesToB64(mySeen), stats, friends, fout: fOut });
 let xferT = 0;
 function xferSync(){
   if (!myCode || !db) return;
@@ -138,9 +138,9 @@ function moved(){
   if (ls.get("dg_moved_from") === pid) return;
   // 舊手機：換成全新身分，避免兩支手機同一個身分
   pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid);
-  stats = { g:0, w:0, s:0, c:0, d:0 }; ls.set("dg_stats", "{}"); friends = {}; ls.set("dg_friends", "{}"); renderFriends(); mySeen = new Uint8Array(SEEN_BITS / 8); ls.set("dg_seen", "");
+  stats = { g:0, w:0, s:0, c:0, d:0 }; ls.set("dg_stats", "{}"); friends = {}; ls.set("dg_friends", "{}"); fOut = {}; ls.set("dg_fout", "{}"); fIn = {}; renderFriends(); mySeen = new Uint8Array(SEEN_BITS / 8); ls.set("dg_seen", "");
   paintStats(); toast("你的資料已經搬到其他手機，這支手機改用新身分");
-  $("myFc").textContent = myFc(); listenInvites();
+  $("myFc").textContent = myFc(); listenInvites(); listenRequests();
 }
 const xErr = t => { $("xErr").textContent = t || ""; };
 function xTab(tab){
@@ -195,6 +195,7 @@ $("xLoad").onclick = async () => {
       if (d.seen) ls.set("dg_seen", d.seen);
       if (d.stats) ls.set("dg_stats", JSON.stringify(d.stats));
       if (d.friends) ls.set("dg_friends", JSON.stringify(d.friends));
+      if (d.fout) ls.set("dg_fout", JSON.stringify(d.fout));
       ls.set("dg_xcode", "");
       toast("搬家完成！");
       setTimeout(() => location.reload(), 700);
@@ -217,6 +218,50 @@ function addFriend(fp, name, av){
   friends[fp] = { n: name || (friends[fp] && friends[fp].n) || "好友", a: av || (friends[fp] && friends[fp].a) || "" };
   saveFriends(); return !had;
 }
+// 好友邀請：送出後對方同意才成為好友；對方不在線也會保留，下次打開就看得到
+var fOut = (() => { try { return JSON.parse(ls.get("dg_fout") || "{}") || {}; } catch (e) { return {}; } })();
+let fIn = {};
+const myEmo = () => (typeof myAv === "string" && myAv.startsWith("e:")) ? myAv.slice(2) : "";
+const meCard = () => ({ n: ls.get("dg_name") || "", a: myEmo(), t: now() });
+function saveOut(){ ls.set("dg_fout", JSON.stringify(fOut)); xferSync(); renderFriends(); }
+async function requestFriend(fp, name, av){
+  if (!fp || fp === pid || !db) return "";
+  if (friends[fp]) return "「" + (friends[fp].n || name || "") + "」已經是好友了";
+  if (fIn[fp]) { acceptFriend(fp); return "你們成為好友了！"; }          // 對方也邀請過你 → 直接成為好友
+  await db.ref("freq/"+fp+"/"+pid).set(meCard());
+  fOut[fp] = { n: name || "", a: av || "", t: Date.now() }; saveOut();
+  return "已送出好友邀請" + (name ? "給「" + name + "」" : "") + "，等對方接受";
+}
+function acceptFriend(fp){
+  const v = fIn[fp] || {};
+  addFriend(fp, v.n, v.a);
+  db.ref("freq/"+pid+"/"+fp).remove();
+  db.ref("facc/"+fp+"/"+pid).set(meCard());
+  delete fOut[fp]; saveOut();
+}
+function rejectFriend(fp){ db.ref("freq/"+pid+"/"+fp).remove(); }
+function cancelRequest(fp){ db.ref("freq/"+fp+"/"+pid).remove(); delete fOut[fp]; saveOut(); }
+let reqRefs = [];
+function listenRequests(){
+  if (!db) return;
+  reqRefs.forEach(r => r.off()); reqRefs = [];
+  const inRef = db.ref("freq/"+pid), accRef = db.ref("facc/"+pid);
+  let first = true;
+  inRef.on("value", s => {
+    const v = s.val() || {}, before = Object.keys(fIn).length;
+    fIn = v; renderFriends();
+    if (!first && Object.keys(v).length > before) { sfx.join(); toast("收到新的好友邀請"); }
+    first = false;
+  });
+  accRef.on("child_added", s => {
+    const v = s.val() || {}, fp = s.key;
+    addFriend(fp, v.n, v.a); delete fOut[fp]; saveOut(); s.ref.remove();
+    toast("「" + (v.n || "好友") + "」接受了你的好友邀請"); sfx.ding();
+  });
+  reqRefs = [inRef, accRef];
+}
+setTimeout(listenRequests, 900);
+
 function subFriends(){
   if (!db) return;
   Object.keys(fSubs).forEach(fp => { if (!friends[fp]) { db.ref("online/"+fp).off("value", fSubs[fp]); delete fSubs[fp]; delete fOnline[fp]; } });
@@ -232,7 +277,25 @@ function subFriends(){
 function renderFriends(){
   const box = $("fList"); if (!box) return; box.textContent = "";
   const t = now(), ids = Object.keys(friends);
-  if (!ids.length) { box.appendChild(el("p","empty","還沒有好友。在房間裡點別人的名字，或輸入好友碼就能加")); return; }
+  const inIds = Object.keys(fIn || {}).filter(fp => !friends[fp]);
+  const outIds = Object.keys(fOut || {}).filter(fp => !friends[fp]);
+  $("fTitle").textContent = inIds.length ? "好友（" + inIds.length + " 個邀請）" : "好友";
+  inIds.forEach(fp => {
+    const v = fIn[fp] || {}, row = el("div","friend req");
+    row.appendChild(avEl(v.a ? "e:" + v.a : ""));
+    const info = el("div","fi"); info.appendChild(el("b", null, v.n || "玩家")); info.appendChild(el("small", null, "想加你好友")); row.appendChild(info);
+    const ok = el("button","alt","接受"); ok.onclick = () => { acceptFriend(fp); toast("你和「" + (v.n || "") + "」成為好友了"); };
+    const no = el("button", null, "拒絕"); no.onclick = () => rejectFriend(fp);
+    row.appendChild(ok); row.appendChild(no); box.appendChild(row);
+  });
+  outIds.forEach(fp => {
+    const v = fOut[fp] || {}, row = el("div","friend wait");
+    row.appendChild(avEl(v.a ? "e:" + v.a : ""));
+    const info = el("div","fi"); info.appendChild(el("b", null, v.n || "好友碼 " + fp.slice(1).toUpperCase())); info.appendChild(el("small", null, "等待對方接受")); row.appendChild(info);
+    const c = el("button","fx","取消"); c.onclick = () => cancelRequest(fp); row.appendChild(c);
+    box.appendChild(row);
+  });
+  if (!ids.length) { if (!inIds.length && !outIds.length) box.appendChild(el("p","empty","還沒有好友。在房間裡點別人的名字，或輸入好友碼送出邀請")); return; }
   const live = fp => { const o = fOnline[fp]; return o && t - (o.t || 0) < 45000 ? o : null; };
   ids.sort((x, y) => (live(y) ? 1 : 0) - (live(x) ? 1 : 0) || String(friends[x].n).localeCompare(String(friends[y].n)));
   ids.forEach(fp => {
@@ -263,9 +326,8 @@ $("fcAdd").onclick = async () => {
   if (fp === pid) return toast("這是你自己的好友碼");
   try {
     const s = db ? await db.ref("online/"+fp).get() : null, v = s && s.val();
-    addFriend(fp, v && v.n, v && v.a); $("fcIn").value = "";
-    toast(v && v.n ? "已加「" + v.n + "」為好友" : "已加入好友（對方上線後會顯示名字）");
-  } catch (e) { toast("加入失敗，請檢查網路"); }
+    toast(await requestFriend(fp, v && v.n, v && v.a)); $("fcIn").value = "";
+  } catch (e) { toast("送出失敗，請檢查網路"); }
 };
 // ---------- 邀請好友一起玩 ----------
 const invSentAt = {};
@@ -634,6 +696,7 @@ setInterval(() => {
 }, 3000);
 // 關掉網頁或離開頁面時，先把自己移出房間（分數保留在手機，回來還在）
 window.addEventListener("pagehide", () => {
+  if (db) db.ref("online/"+pid).remove();          // 關掉 App → 好友馬上看到你離線
   if (!R) return;
   const others = Object.keys(players).filter(p => p !== pid).length;
   if (others === 0) { R.remove(); db.ref("lobby/"+code).remove(); }
@@ -950,7 +1013,7 @@ function render(){
   const pl = $("players"); pl.textContent = "";
   sorted().sort((a,b)=>(players[b].score||0)-(players[a].score||0)).forEach(p => {
     const d = el("div","pl"+(p===me?" me":"")+(p===g.drawer&&ph!=="lobby"&&ph!=="end"?" dr":"")+(g.guessed&&g.guessed[p]&&ph==="draw"?" ok":""));
-    if (p !== me) { d.title = "點一下加好友"; d.onclick = () => { const v = players[p] || {}; const emo = typeof v.av === "string" && v.av.startsWith("e:") ? v.av.slice(2) : ""; toast(addFriend(p, v.name, emo) ? "已加「" + (v.name || "") + "」為好友" : "「" + (v.name || "") + "」已經是好友了"); render(); }; }
+    if (p !== me) { d.title = friends[p] ? "好友" : "點一下送出好友邀請"; d.onclick = () => { const v = players[p] || {}; const emo = typeof v.av === "string" && v.av.startsWith("e:") ? v.av.slice(2) : ""; requestFriend(p, v.name, emo).then(m => { if (m) toast(m); render(); }); }; }
     if (p !== me && friends[p]) d.classList.add("fr");
     d.appendChild(avEl(players[p].av));
     const tx = el("div");
