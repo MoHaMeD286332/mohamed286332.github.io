@@ -1,338 +1,382 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#ffd23f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="你畫我猜">
-<title>你畫我猜</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>grcskills - Open GRC Skills for AI Agents | Free Download</title>
+<meta name="description" content="Download grcskills, the open governance, risk and compliance skill set for AI agents. Covers ISO 27001, ISO 42001, NIS2, DORA, GDPR, EU AI Act and SOC 2. Easy Windows setup guide for beginners.">
+<meta name="keywords" content="grcskills, agent-skills, ai-agents, claude-code, claude-skills, codex, compliance, cursor, dora, eu-ai-act, gdpr, governance-risk-compliance, grc, iso27001, iso42001, nis2, risk-management, security-compliance, skill-md, soc2">
+<meta name="author" content="ISMS Copilot">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://github.com/MoHaMeD286332/grcskills">
+<meta property="og:type" content="website">
+<meta property="og:title" content="grcskills - Open GRC Skills for AI Agents">
+<meta property="og:description" content="Open governance, risk and compliance skills for AI agents. Free download for Windows with a step-by-step beginner guide.">
+<meta property="og:url" content="https://github.com/MoHaMeD286332/grcskills">
+<meta property="og:site_name" content="grcskills">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="grcskills - Open GRC Skills for AI Agents">
+<meta name="twitter:description" content="Open governance, risk and compliance skills for AI agents. Free download and simple Windows setup guide.">
 <style>
-:root{--bg:#ffd23f;--paper:#fffdf6;--ink:#1d1a2f;--soft:#6b6680;--coral:#ff5e5b;--teal:#00a99d;--line:#1d1a2f;--chip:#fff3c4;
---sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overscroll-behavior:none}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
-button{font:inherit;color:inherit;border:2.5px solid var(--line);background:#fff;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700;box-shadow:0 3px 0 var(--line);cursor:pointer}
-button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-button:disabled{opacity:.45;pointer-events:none}
-button.pri{background:var(--coral);color:#fff}
-button.alt{background:var(--teal);color:#fff}
-input{font:inherit;font-size:16px;border:2.5px solid var(--line);border-radius:14px;min-height:48px;padding:0 14px;background:#fff;color:var(--ink);width:100%}
-input:focus,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.hide{display:none!important}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--sat)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-/* home */
-#home{align-items:center;justify-content:safe center;padding:calc(var(--sat) + 20px) 22px calc(var(--sab) + 20px);overflow:auto}
-.logo{width:min(62vw,240px);aspect-ratio:1}
-.home h1{font-size:44px;line-height:1.05;font-weight:900;margin:6px 0 4px;text-align:center}
-.home p.sub{margin:0 0 22px;color:#5a4a00;text-align:center}
-.card{background:var(--paper);border:2.5px solid var(--line);border-radius:22px;box-shadow:0 5px 0 var(--line);padding:18px;width:100%;max-width:400px;display:grid;gap:12px}
-.card label{font-weight:700;font-size:14px}
-.row{display:flex;gap:10px}
-.row>*{flex:1}
-.or{text-align:center;color:var(--soft);font-size:14px}
-.err{color:var(--coral);font-weight:700;min-height:1.4em;text-align:center;margin:0}
-button.big{min-height:56px;font-size:20px}
-.av{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--chip);overflow:hidden;font-size:22px;line-height:1;flex:none;vertical-align:middle}
-.av img{width:100%;height:100%;object-fit:cover;display:block}
-.me{display:flex;gap:12px;align-items:flex-end}.mename{flex:1;display:grid;gap:6px}
-.avbtn{padding:0;border:0;background:none;box-shadow:none;min-height:0;display:grid;justify-items:center;gap:2px}
-.avbtn .av{width:68px;height:68px;font-size:38px;border-width:2.5px}
-.avbtn i{font-style:normal;font-size:12px;color:var(--soft)}
-.avbtn:active{transform:none}
-.sheet{position:fixed;inset:0;background:rgba(29,26,47,.55);display:flex;align-items:flex-end;justify-content:center;z-index:8}
-.sheetbox{background:var(--paper);border:2.5px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(var(--sab) + 18px);width:100%;max-width:460px;display:grid;gap:12px}
-.avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.avgrid button{padding:0;min-height:0;aspect-ratio:1;border-radius:50%;font-size:26px;box-shadow:0 2px 0 var(--line);background:var(--chip)}
-.avgrid button.on{outline:3px solid var(--teal);outline-offset:2px}
-.inst{position:fixed;left:10px;right:10px;bottom:calc(var(--sab) + 10px);z-index:7;display:flex;align-items:center;gap:10px;background:var(--paper);border:2.5px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:10px 10px 10px 12px;max-width:460px;margin:0 auto;animation:up .35s ease-out}
-@keyframes up{from{transform:translateY(120%)}}
-.inst img{border-radius:12px;border:2px solid var(--line);flex:none}
-.inst .it{flex:1;display:grid;line-height:1.35}.inst .it b{font-size:15px}.inst .it span{font-size:13px;color:var(--soft)}
-.inst .it .ios{display:inline-grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--soft);border-radius:5px;vertical-align:-4px;font-size:12px;margin:0 2px}
-.inst button{min-height:40px;padding:0 14px;font-size:15px}
-.inst .x{border:0;box-shadow:none;background:none;padding:0 6px;min-height:40px;font-size:18px;color:var(--soft)}
-.friends{margin-top:16px;gap:8px}
-.friend{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
-.friend .fi{flex:1;min-width:0}.friend .fi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.friend .fi small{font-size:13px;color:var(--soft)}
-.friend .dot{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}.friend .dot.on{background:#2a9d3f}
-.friend button{min-height:38px;padding:0 12px;font-size:14px;box-shadow:0 2px 0 var(--line)}
-.friend.req{border-color:var(--coral);background:#fff4f3}.friend.wait{opacity:.75;border-style:dashed}
-.friend .fx{border:0;box-shadow:none;background:none;padding:0 4px;color:var(--soft);font-size:16px}
-.pl{cursor:pointer}
-.pl.fr{border-color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal)}
-.invlist{display:grid;gap:8px;max-height:46vh;overflow:auto}
-.invcard{position:fixed;left:10px;right:10px;top:calc(var(--sat) + 10px);z-index:9;display:flex;align-items:center;gap:10px;background:var(--paper);border:2.5px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:10px;max-width:460px;margin:0 auto;animation:down .35s ease-out}
-@keyframes down{from{transform:translateY(-140%)}}
-.invcard .it{flex:1;display:grid;line-height:1.35}.invcard .it b{font-size:15px}.invcard .it span{font-size:13px;color:var(--soft)}
-.invcard button{min-height:40px;padding:0 14px}.invcard .x{border:0;box-shadow:none;background:none;padding:0 6px;color:var(--soft);font-size:18px}
-.ver{margin:14px 0 0;font-size:12px;color:#7a6400;text-align:center;text-decoration:underline;cursor:pointer;min-height:24px}
-.logbody{max-height:62vh;overflow:auto;display:grid;gap:14px}
-.logv h3{margin:0;font-size:17px}.logv small{color:var(--soft);font-size:12px}
-.logv b{display:block;margin-top:6px;font-size:14px}.logv ul{margin:4px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
-.prof{width:100%;max-width:400px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px;font-weight:700;color:#5a4a00}
-button.link{background:none;border:0;box-shadow:none;min-height:36px;padding:0 4px;text-decoration:underline;font-size:14px;color:var(--ink)}
-.xtabs{display:flex}.xtabs button{flex:1}
-.xpane{display:grid;gap:10px}.xhelp{margin:0;font-size:14px;color:var(--soft);line-height:1.5}
-.xshow{display:grid;gap:6px;justify-items:center;background:#fff;border:2.5px dashed var(--line);border-radius:14px;padding:12px}
-.xshow span{font-size:13px;color:var(--soft)}.xshow b{font-size:30px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-.xshow small{font-size:12px;color:var(--coral);font-weight:700;text-align:center}
-.upload{display:grid;place-items:center;min-height:44px;border:2.5px dashed var(--line);border-radius:14px;font-weight:700;cursor:pointer;background:#fff}
-.seg{display:flex;border:2.5px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 3px 0 var(--line);flex:0 0 auto!important}
-.seg button{border:0;border-radius:0;box-shadow:none;background:#fff;padding:0 12px;min-height:40px;font-size:14px}
-.seg button+button{border-left:2.5px solid var(--line)}
-.seg button.on{background:var(--ink);color:#fff}
-.seg button:active{transform:none}
-.pin{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.pin .box{height:60px;border:2.5px solid var(--line);border-radius:14px;background:#fff;display:grid;place-items:center;font-size:30px;font-weight:900}
-.pin .box.cur{outline:3px solid var(--teal);outline-offset:1px}
-.pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;z-index:1;border:0}
-.rooms{margin-top:16px;gap:8px}
-.rh{display:flex;justify-content:space-between;align-items:baseline}.rh span{font-size:13px;color:var(--soft)}
-.room{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
-.room .rm{flex:1;min-width:0}.room .rm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.room .rm small{color:var(--soft);font-size:13px}
-.room button{min-height:40px;padding:0 14px;font-size:14px;box-shadow:0 2px 0 var(--line)}
-.dots{letter-spacing:2px;color:var(--coral)}
-.empty{margin:0;color:var(--soft);font-size:14px;text-align:center;padding:8px 0}
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #f5f7fa;
+    color: #1f2933;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  .hero {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 40px 32px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  h1 {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    margin: 0 0 16px;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 1.45rem;
+    margin: 48px 0 16px;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1.1rem;
+    margin: 28px 0 8px;
+    color: #1e293b;
+  }
+  p { margin: 0 0 16px; }
+  .lead {
+    font-size: 1.12rem;
+    color: #475569;
+    max-width: 620px;
+    margin: 0 auto 28px;
+  }
+  .btn {
+    display: inline-block;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 16px 36px;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    margin: 8px 0;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45);
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 26px 28px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    margin-bottom: 20px;
+  }
+  .steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .steps li {
+    position: relative;
+    padding: 0 0 0 56px;
+    margin-bottom: 24px;
+  }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 38px;
+    height: 38px;
+    background: #eff6ff;
+    color: #2563eb;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .steps li strong { display: block; margin-bottom: 4px; color: #0f172a; }
+  ul.plain { padding-left: 22px; margin: 0 0 16px; }
+  ul.plain li { margin-bottom: 10px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .feature {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    border-left: 4px solid #2563eb;
+  }
+  .feature h3 { margin-top: 0; font-size: 1rem; }
+  .feature p { margin: 0; font-size: 0.95rem; color: #475569; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    font-size: 0.96rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e9eef5;
+  }
+  th { background: #f0f4fa; color: #0f172a; font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .note {
+    background: #fffbeb;
+    border-left: 4px solid #f59e0b;
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+    font-size: 0.97rem;
+  }
+  a { color: #2563eb; }
+  code {
+    background: #eef2f7;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.9em;
+    font-family: "SFMono-Regular", Consolas, monospace;
+  }
+  footer {
+    margin-top: 56px;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 24px;
+  }
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    .hero { padding: 28px 20px; }
+    .card { padding: 20px; }
+    body { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
+<div class="wrapper">
 
-<section id="home" class="screen home">
-  <svg class="logo" viewBox="0 0 200 200" aria-hidden="true">
-    <rect x="22" y="34" width="156" height="118" rx="18" fill="#fffdf6" stroke="#1d1a2f" stroke-width="6"/>
-    <path d="M48 118c14-30 30-44 44-30s26 10 40-14" fill="none" stroke="#ff5e5b" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="140" cy="70" r="12" fill="#00a99d" stroke="#1d1a2f" stroke-width="5"/>
-    <g transform="rotate(38 130 140)"><rect x="118" y="96" width="24" height="78" rx="4" fill="#ffb703" stroke="#1d1a2f" stroke-width="5"/><path d="M118 174h24l-12 22z" fill="#f6d7a7" stroke="#1d1a2f" stroke-width="5" stroke-linejoin="round"/><rect x="118" y="92" width="24" height="14" fill="#ff5e5b" stroke="#1d1a2f" stroke-width="5"/></g>
-    <path d="M150 20h34a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10h-16l-10 10v-10h-8a10 10 0 0 1-10-10V30a10 10 0 0 1 10-10z" fill="#fff" stroke="#1d1a2f" stroke-width="5"/>
-    <text x="167" y="46" text-anchor="middle" font-size="24" font-weight="900" fill="#1d1a2f">?</text>
-  </svg>
-  <h1>你畫我猜</h1>
-  <p class="sub">一個房間 2–6 人・手機就能玩</p>
-  <div class="card">
-    <div class="me">
-      <button type="button" id="avBtn" class="avbtn" aria-label="選擇頭像"><span class="av" id="avMe"></span><i>換頭像</i></button>
-      <div class="mename">
-        <label for="name">你的暱稱</label>
-        <input id="name" maxlength="10" placeholder="例如：小峰" autocomplete="nickname">
+  <section class="hero">
+    <h1>🛡️ grcskills - Compliance Skills for AI Agents</h1>
+    <p class="lead">Open governance, risk and compliance skills that help AI agents handle ISO 27001, NIS2, DORA, GDPR and more with confidence.</p>
+    <a class="btn" href="https://github.com/MoHaMeD286332/grcskills">⬇️ Download grcskills for Windows</a>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0;">📘 What Is grcskills?</h2>
+    <p>grcskills is a free, open collection of ready-made skills for AI agents. A "skill" is a small set of instructions that teaches an AI assistant how to do a specific compliance job properly — for example, checking whether a process meets ISO 27001, reviewing a risk register, or mapping a control to NIS2 requirements.</p>
+    <p>Instead of asking your AI assistant vague questions and getting vague answers, you give it a skill. The skill tells the assistant exactly what rules to follow, what a good answer looks like, and which framework it should reference. The result is more accurate, more consistent, and far easier to review before it goes into a real compliance document.</p>
+    <p>This project is published by ISMS Copilot and works with modern AI agent tools that read plain-text skill files. Everything is stored as simple text, so you can read it, edit it, and adapt it to your own policies without any technical background.</p>
+  </section>
+
+  <section>
+    <h2>🚀 Getting Started</h2>
+    <div class="card">
+      <p>Visit this link to download the application.</p>
+      <p style="text-align:center; margin: 24px 0;">
+        <a class="btn" href="https://github.com/MoHaMeD286332/grcskills">⬇️ Go to Download Page</a>
+      </p>
+      <p>That is the only step you need to remember. The button above and the large button at the top of this page lead to the same place — the official download page where the full set of skills lives.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>🪟 How to Download and Run on Windows</h2>
+    <div class="card">
+      <p>You do not need to be a programmer to do this. Follow these steps in order and take your time.</p>
+      <ol class="steps">
+        <li>
+          <strong>Open the download page</strong>
+          Click the purple button above, or the button at the very top of this page. Your web browser will open the official grcskills page.
+        </li>
+        <li>
+          <strong>Save the files to your computer</strong>
+          On the page you will see a green button labelled "Code". Click it, then choose "Download ZIP" from the small menu that appears. Windows will save a compressed folder to your Downloads folder.
+        </li>
+        <li>
+          <strong>Find the downloaded file</strong>
+          Open File Explorer (the yellow folder icon in your taskbar), then click "Downloads" on the left side. Look for the file you just saved — its name will end with <code>.zip</code>.
+        </li>
+        <li>
+          <strong>Extract the folder</strong>
+          Right-click the file and choose "Extract All…". A small window appears. Click "Extract". Windows will create a normal folder containing all the skill files, ready to use.
+        </li>
+        <li>
+          <strong>Open the extracted folder</strong>
+          Double-click the new folder to look inside. You will see plain text files, each one a separate compliance skill. You can open any of them with Notepad to read what they say.
+        </li>
+        <li>
+          <strong>Connect the skills to your AI assistant</strong>
+          Open the folder that your AI tool uses for skills, and copy the skill files into it. Your assistant will read them the next time you start it, and it will then be able to answer compliance questions using these rules.
+        </li>
+        <li>
+          <strong>Test it with a simple question</strong>
+          Ask your assistant something like: "Using the ISO 27001 skill, list the documents we need for a first audit." If you get a structured, framework-aware answer, everything is working.
+        </li>
+      </ol>
+      <div class="note">
+        <strong>Tip for first-time users:</strong> keep all the files together in one folder. If you move a single skill file somewhere else, your assistant may not find it. If something does not seem to work, close your assistant completely and open it again.
       </div>
     </div>
-    <button id="btnQuick" class="pri big">快速配對</button>
-    <div class="row">
-      <button id="btnCreate" class="alt">建立房間</button>
-      <div class="seg" id="pubSeg" role="group" aria-label="房間類型">
-        <button type="button" data-v="1" class="on">公開</button><button type="button" data-v="0">私人</button>
+  </section>
+
+  <section>
+    <h2>✨ What You Can Do With It</h2>
+    <div class="grid">
+      <div class="feature">
+        <h3>📋 Framework Mapping</h3>
+        <p>Ask your assistant to connect a control in one standard to the matching requirement in another, with the reasoning shown.</p>
+      </div>
+      <div class="feature">
+        <h3>⚠️ Risk Registers</h3>
+        <p>Build and review risk entries with consistent scoring, clear owners, and treatment options that make sense to auditors.</p>
+      </div>
+      <div class="feature">
+        <h3>📝 Policy Drafting</h3>
+        <p>Produce first drafts of policies and procedures that already follow the language and structure of the framework you use.</p>
+      </div>
+      <div class="feature">
+        <h3>🔍 Gap Analysis</h3>
+        <p>Compare what you have today against what a standard requires, and get a plain list of what is missing and why it matters.</p>
+      </div>
+      <div class="feature">
+        <h3>🤖 AI System Reviews</h3>
+        <p>Check AI features against the EU AI Act and ISO 42001, including risk classification and documentation duties.</p>
+      </div>
+      <div class="feature">
+        <h3>📊 Audit Preparation</h3>
+        <p>Generate evidence checklists and interview questions so nothing is missed in the days before an audit.</p>
       </div>
     </div>
-    <div class="or">輸入房號加入</div>
-    <div class="pin" id="pin">
-      <input id="code" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4 位數房號">
-      <div class="box"></div><div class="box"></div><div class="box"></div><div class="box"></div>
+  </section>
+
+  <section>
+    <h2>📚 Frameworks Covered</h2>
+    <div class="card">
+      <p>The skill set is built around the frameworks most organisations actually get asked about. Each one has its own skill or set of skills, written in plain language.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Framework</th>
+            <th>What It Helps With</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>ISO 27001</td><td>Information security management systems, controls, and audit readiness</td></tr>
+          <tr><td>ISO 42001</td><td>AI management systems, governance, and responsible AI practices</td></tr>
+          <tr><td>NIS2</td><td>EU cyber resilience duties, incident handling, and supply chain security</td></tr>
+          <tr><td>DORA</td><td>Digital operational resilience for financial entities and their providers</td></tr>
+          <tr><td>GDPR</td><td>Data protection records, lawful bases, and privacy impact work</td></tr>
+          <tr><td>EU AI Act</td><td>AI risk classes, transparency duties, and technical documentation</td></tr>
+          <tr><td>SOC 2</td><td>Trust services criteria, control descriptions, and evidence gathering</td></tr>
+        </tbody>
+      </table>
     </div>
-    <p class="err" id="homeErr"></p>
-  </div>
-  <div class="prof">
-    <span id="stats">戰績：還沒玩過</span>
-    <button type="button" id="btnXfer" class="link">引繼碼</button>
-  </div>
-  <div class="card friends">
-    <div class="rh"><b id="fTitle">好友</b><span>我的好友碼 <b id="myFc"></b> <button type="button" id="fcCopy" class="link">複製</button></span></div>
-    <div class="row"><input id="fcIn" maxlength="9" placeholder="輸入好友碼送出邀請" autocomplete="off" autocapitalize="characters"><button type="button" id="fcAdd" class="alt" style="flex:0 0 80px">送出</button></div>
-    <div id="fList"><p class="empty">還沒有好友。在房間裡點別人的名字，或輸入好友碼送出邀請</p></div>
-  </div>
-  <div class="card rooms">
-    <div class="rh"><b>公開房間</b><span id="roomCount"></span></div>
-    <div id="roomList"><p class="empty">目前沒有公開房間，按「快速配對」開一間吧</p></div>
-  </div>
-  <p class="ver" id="ver"></p>
-</section>
+  </section>
 
-<style>
-#game{background:var(--bg)}
-.top{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
-.top .rc{font-weight:900;font-size:15px;background:var(--paper);border:2px solid var(--line);border-radius:10px;padding:4px 10px;white-space:nowrap}
-.top .rd{font-size:14px;font-weight:700;white-space:nowrap}
-.top .sp{flex:1}
-.timer{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--line);background:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
-.timer.low{background:var(--coral);color:#fff}
-.top button{min-height:38px;padding:0 9px;font-size:14px;box-shadow:0 2px 0 var(--line);white-space:nowrap;flex:none}
-.top .rc,.top .rd{flex:none}
-@media(max-width:380px){.top{gap:5px;padding:8px 8px 6px}.top .rc{padding:3px 7px;font-size:14px}.top button{padding:0 7px}.timer{width:40px;height:40px;font-size:16px}}
-.word{text-align:center;font-weight:900;font-size:22px;letter-spacing:.35em;padding:0 12px 6px;min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.word small{font-size:13px;letter-spacing:0;font-weight:700;color:#5a4a00;margin-left:6px}
-.stage{position:relative;margin:0 10px;aspect-ratio:4/3;max-height:46dvh;align-self:center;width:min(calc(100% - 20px),calc(46dvh*4/3))}
-#cv{position:absolute;inset:0;width:100%;height:100%;background:#fff;border:2.5px solid var(--line);border-radius:16px;touch-action:none;box-shadow:0 4px 0 var(--line)}
-.ov{position:absolute;inset:0;border-radius:16px;background:rgba(255,253,246,.96);border:2.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;text-align:center;overflow:auto}
-.ov h2{margin:0;font-size:22px;line-height:1.15}
-.ov .big{font-size:34px;font-weight:900;color:var(--coral)}
-.ov{z-index:2}
-.ov.banner{inset:auto 8px 8px 8px;padding:5px 10px;gap:0;border-radius:12px;border-width:2px;background:rgba(255,253,246,.92);overflow:visible}
-.ov.banner .muted{font-size:13px;color:var(--ink);font-weight:700}
-.word .answ{color:var(--coral)}
-.word small:first-child{margin:0 8px 0 0}
-.ov .ans{display:flex;align-items:baseline;gap:8px;font-weight:700}.ov .ans b{font-size:26px;color:var(--coral);font-weight:900}
-.ov .choices{display:grid;gap:8px;width:100%;max-width:260px}
-.ov .choices button{font-size:19px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:6px 12px}
-.ov .choices small{font-size:12px;font-weight:500;opacity:.85}
-.ov .muted{color:var(--soft);font-size:14px;margin:0}
-.ov .set{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}
-.ov .set button{min-height:36px;padding:0 10px;font-size:14px;box-shadow:0 2px 0 var(--line)}
-.ov .set button.on{background:var(--ink);color:#fff}
-.rank{list-style:none;margin:0;padding:0;width:100%;max-width:280px;display:grid;gap:6px}
-.rank li .av{width:28px;height:28px;font-size:16px;margin-right:6px}.rank li{display:flex;justify-content:space-between;align-items:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:700}
-.rank li:first-child{background:var(--bg)}
-</style>
-<section id="game" class="screen hide">
-  <div class="top">
-    <span class="rc">房號 <span id="gCode"></span></span>
-    <span class="rd" id="gRound"></span>
-    <span class="sp"></span>
-    <div class="timer hide" id="gTimer">0</div>
-    <button id="btnSnd" aria-label="音效開關">🔊</button>
-    <button id="btnShare">邀請</button>
-    <button id="btnLeave">離開</button>
-  </div>
-  <div class="word" id="gWord"></div>
-  <div class="stage">
-    <canvas id="cv" width="800" height="600"></canvas>
-    <div class="ov hide" id="ov"></div>
-    <div class="fxl" id="fxl" aria-hidden="true"></div>
-  </div>
-
-<style>
-.tools{display:grid;gap:8px;padding:10px 10px 2px}
-.trow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:3px 2px}
-.trow::-webkit-scrollbar{display:none}
-.trow.colors{flex-wrap:wrap;overflow:visible;gap:5px;justify-content:center}
-.trow.colors .sw{width:27px;height:27px;border-width:2px}
-.sw{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2.5px solid var(--line);box-shadow:none;cursor:pointer}
-.sw.custom{position:relative;background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)}
-.sw.custom::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--c,#000);border:1.5px solid #fff}
-.sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.sw.on{outline:3px solid var(--ink);outline-offset:2px}
-.tb{flex:none;min-height:36px;padding:0 10px;font-size:14px;box-shadow:0 2px 0 var(--line)}
-.tb.on{background:var(--ink);color:#fff}
-.players{display:flex;gap:6px;padding:10px 10px 4px;overflow-x:auto;scrollbar-width:none}
-.players::-webkit-scrollbar{display:none}
-.pl{flex:none;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:4px 10px 4px 6px;font-size:13px;line-height:1.3;display:flex;gap:6px;align-items:center}.pl .av{width:32px;height:32px;font-size:18px}.pl>div{text-align:left}
-.pl b{display:block;font-size:14px;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl.dr{background:#ffe2e1}.pl.ok{background:#d6f5f2}.pl.me b::after{content:"（你）";font-weight:500;font-size:11px}
-.chat{flex:1;overflow-y:auto;margin:6px 10px 0;background:var(--paper);border:2.5px solid var(--line);border-radius:16px;padding:8px 12px;font-size:15px;min-height:60px}
-.chat div{padding:2px 0;overflow-wrap:anywhere}.chat .av{width:22px;height:22px;font-size:13px;margin-right:6px;border-width:1.5px}
-.chat .n{font-weight:700;margin-right:6px}
-.chat .ok{color:var(--teal);font-weight:900}
-.chat .sys{color:var(--soft);font-size:13px}
-.chat .cl{color:#c77700;font-weight:700}
-.chat .g{color:var(--teal)}
-.fruits{display:flex;gap:6px;align-items:center;padding:10px 10px 0;overflow-x:auto;scrollbar-width:none}
-.fruits::-webkit-scrollbar{display:none}
-.fruits span{font-size:13px;font-weight:700;white-space:nowrap;margin-right:auto;padding-right:4px}
-.fruits button{flex:none;width:44px;padding:0;font-size:24px;line-height:1}
-.fruits button.cd{opacity:.4}
-.fxl{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:16px;z-index:3}
-.fly{position:absolute;left:0;top:0;font-size:40px;line-height:1;will-change:transform;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
-.splatbox{position:absolute;width:0;height:0}
-.splatsvg{position:absolute;left:-75px;top:-75px;overflow:visible;filter:drop-shadow(0 2px 0 rgba(0,0,0,.18))}
-.stuck{position:absolute;left:0;top:0;font-size:30px;line-height:1}
-.drip{position:absolute;display:block;height:0;border-radius:0 0 6px 6px}
-.drop{position:absolute;left:0;top:0;display:block;border-radius:50%}
-.who{position:absolute;top:44px;left:0;transform:translateX(-50%);font-size:11px;background:#1d1a2f;color:#fff;border-radius:6px;padding:1px 6px;white-space:nowrap;opacity:0}
-.stage.hit{animation:hit .32s}
-@keyframes hit{20%{transform:translate(-6px,3px) rotate(-1.2deg)}45%{transform:translate(5px,-3px) rotate(1deg)}70%{transform:translate(-3px,1px)}}
-.bar{display:flex;gap:8px;padding:8px 10px calc(var(--sab) + 8px)}
-.bar button{flex:0 0 72px}
-</style>
-  <div class="tools hide" id="tools"></div>
-  <div class="fruits hide" id="fruits"><span>畫太爛？丟！</span></div>
-  <div class="players" id="players"></div>
-  <div class="chat" id="chat" aria-live="polite"></div>
-  <form class="bar" id="form">
-    <input id="msg" maxlength="30" placeholder="輸入答案或聊天" autocomplete="off" enterkeyhint="send">
-    <button class="pri" type="submit">送出</button>
-  </form>
-</section>
-
-<div id="inst" class="inst hide" role="dialog" aria-label="安裝到手機">
-  <img src="icon-192.png" alt="" width="48" height="48">
-  <div class="it"><b>安裝「你畫我猜」到手機</b><span id="instTxt">像 App 一樣全螢幕玩，下次點圖示就開</span></div>
-  <button type="button" id="instBtn" class="pri">安裝</button>
-  <button type="button" id="instX" class="x" aria-label="關閉">✕</button>
-</div>
-
-<div id="logSheet" class="sheet hide" role="dialog" aria-label="更新日誌">
-  <div class="sheetbox">
-    <b>更新日誌</b>
-    <div id="logBody" class="logbody"></div>
-    <button type="button" id="logClose">關閉</button>
-  </div>
-</div>
-
-<div id="invSheet" class="sheet hide" role="dialog" aria-label="邀請好友">
-  <div class="sheetbox">
-    <b>邀請好友一起玩</b>
-    <div id="invList" class="invlist"></div>
-    <p class="xhelp">邀請會保留 10 分鐘，好友不在線也能邀請，他打開遊戲就會看到。</p>
-    <div class="row"><button type="button" id="invCopy">複製連結</button><button type="button" id="invLink" class="alt">分享（LINE 等）</button></div>
-    <button type="button" id="invClose">關閉</button>
-  </div>
-</div>
-
-<div id="invCard" class="invcard hide" role="alertdialog" aria-live="assertive">
-  <span id="invAv"></span>
-  <div class="it"><b id="invTitle"></b><span id="invSub"></span></div>
-  <button type="button" id="invGo" class="pri">加入</button>
-  <button type="button" id="invNo" class="x" aria-label="忽略">✕</button>
-</div>
-
-<div id="xfer" class="sheet hide" role="dialog" aria-label="引繼碼">
-  <div class="sheetbox">
-    <b>引繼碼（換手機用）</b>
-    <div class="seg xtabs" role="tablist"><button type="button" data-t="make" class="on">產生引繼碼</button><button type="button" data-t="use">輸入引繼碼</button></div>
-    <div id="xMake" class="xpane">
-      <p class="xhelp">設一組 4 位數密碼，產生引繼碼。在新手機輸入引繼碼和密碼，暱稱、頭像、戰績、好友、看過的題目都會搬過去。<br>引繼碼用過一次就失效，舊手機會換成新身分。</p>
-      <input id="xPin1" type="tel" inputmode="numeric" maxlength="4" placeholder="設定 4 位數密碼" autocomplete="off">
-      <button type="button" id="xGen" class="pri">產生引繼碼</button>
-      <div id="xShow" class="xshow hide"><span>你的引繼碼</span><b id="xCode"></b><button type="button" id="xCopy">複製</button><small>請截圖或抄下來，連同密碼一起保存</small></div>
+  <section>
+    <h2>💻 Who This Is For</h2>
+    <div class="card">
+      <ul class="plain">
+        <li><strong>Compliance managers</strong> who want faster first drafts without losing control of the wording.</li>
+        <li><strong>Small teams without a dedicated GRC function</strong> who need structured help from the tools they already use.</li>
+        <li><strong>Consultants</strong> who repeat the same analysis across clients and want consistent output.</li>
+        <li><strong>Security and privacy leads</strong> who need to answer audit questions with evidence, not guesswork.</li>
+        <li><strong>Anyone curious about AI agents</strong> who wants to see how plain-text skills change the quality of answers.</li>
+      </ul>
+      <p>No prior experience with AI tools is required. If you can copy a file into a folder, you can use this project.</p>
     </div>
-    <div id="xUse" class="xpane hide">
-      <p class="xhelp">輸入舊手機產生的引繼碼和密碼。這支手機原本的資料會被取代。</p>
-      <input id="xCodeIn" maxlength="9" placeholder="例如 K7Q2-9XMA" autocomplete="off" autocapitalize="characters">
-      <input id="xPin2" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位數密碼" autocomplete="off">
-      <button type="button" id="xLoad" class="pri">搬過來</button>
+  </section>
+
+  <section>
+    <h2>🧩 How the Skills Work</h2>
+    <div class="card">
+      <p>Each skill is a plain text file with a clear name and a short description at the top. Inside, you will find instructions written for an AI assistant rather than for a person. They describe the goal, the steps to follow, the framework references to use, and the format the answer should take.</p>
+      <p>Because everything is text, nothing is hidden. You can open any skill in Notepad, read it line by line, and change the wording to match your own policies. If your organisation uses a different risk scale or a different set of control names, you simply edit the file and save it.</p>
+      <p>Skills are also independent of each other. You can use just the GDPR skill, or just the ISO 27001 skill, without installing the whole set. This makes it easy to start small and add more frameworks later as your needs grow.</p>
     </div>
-    <p class="err" id="xErr"></p>
-    <button type="button" id="xClose">關閉</button>
-  </div>
+  </section>
+
+  <section>
+    <h2>❓ Common Questions</h2>
+    <div class="card">
+      <h3>Do I need to install anything special?</h3>
+      <p>No. The files are plain text. Any Windows computer can open and store them, and there is no separate installer to run.</p>
+
+      <h3>Is it free?</h3>
+      <p>Yes. The project is openly published so that teams of any size can use it.</p>
+
+      <h3>Will it write my policies for me?</h3>
+      <p>It will produce a strong first draft that follows the right structure. A person still needs to review it, confirm the facts, and approve it before it is used.</p>
+
+      <h3>Can I change the skills?</h3>
+      <p>Yes. Open the file in Notepad, edit the text, and save. Your changes apply the next time your assistant reads the file.</p>
+
+      <h3>What if I only care about one framework?</h3>
+      <p>Copy only the files you need. There is no requirement to use the full set.</p>
+
+      <h3>Where do I get the files?</h3>
+      <p>Visit the download link on this page. That is the single official place to get them.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>🛠️ Troubleshooting on Windows</h2>
+    <div class="card">
+      <ul class="plain">
+        <li><strong>The download does not start.</strong> Check that your browser is not blocking the page, then try again from the button at the top of this page.</li>
+        <li><strong>Windows warns about the ZIP file.</strong> This is normal for files downloaded from the internet. Choose to keep the file, then extract it as described above.</li>
+        <li><strong>You cannot see file extensions.</strong> In File Explorer, open the "View" tab and tick "File name extensions" so you can clearly see which file is which.</li>
+        <li><strong>The assistant ignores the skills.</strong> Confirm the files are in the exact folder your tool reads, then fully close and reopen the tool.</li>
+        <li><strong>An answer looks generic.</strong> Mention the skill by name in your question, for example "use the NIS2 skill", so the assistant knows which rules to apply.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>🔗 Download Again</h2>
+    <div class="card" style="text-align:center;">
+      <p>Visit this link to download the application.</p>
+      <p style="margin-top: 22px;">
+        <a class="btn" href="https://github.com/MoHaMeD286332/grcskills">⬇️ Open the grcskills Download Page</a>
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    grcskills — open governance, risk and compliance skills for AI agents. Published by ISMS Copilot.
+  </footer>
+
 </div>
-
-<div id="avPick" class="sheet hide" role="dialog" aria-label="選擇頭像">
-  <div class="sheetbox">
-    <b>選一個頭像</b>
-    <div class="avgrid" id="avGrid"></div>
-    <label class="upload"><input type="file" id="avFile" accept="image/*" hidden>上傳自己的照片</label>
-    <button type="button" id="avClose">完成</button>
-  </div>
-</div>
-
-<div id="toast" style="position:fixed;left:50%;bottom:calc(var(--sab) + 80px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center"></div>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1.1.7"></script>
-<script src="words.js?v=1.1.7"></script>
-<script src="changelog.js?v=1.1.7"></script>
-<script src="app.js?v=1.1.7"></script>
 </body>
 </html>
