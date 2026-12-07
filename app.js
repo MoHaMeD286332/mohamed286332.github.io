@@ -499,10 +499,17 @@ $("logSheet").onclick = e => { if (e.target === $("logSheet")) $("logSheet").cla
 // ---------- 自動更新：不用停機，大家最多一分鐘內換成新版 ----------
 let updating = false;
 function updateNow(joinCode_){
+  // 防止迴圈：剛更新過 2 分鐘內不再重整
+  const last = Number(ls.get("dg_upd_at") || 0);
+  if (Date.now() - last < 120000) return;
+  ls.set("dg_upd_at", String(Date.now()));
   updating = true;
   if (joinCode_) ls.set("dg_autojoin", JSON.stringify({ c: joinCode_, t: Date.now() }));
   toast("更新到新版本…");
-  setTimeout(() => location.reload(), 600);
+  setTimeout(async () => {
+    try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update())); } catch (e) {}
+    location.reload();
+  }, 600);
 }
 let newerV = 0;
 async function checkVersion(){
