@@ -29,8 +29,9 @@ function markSeen(w){
 }
 const hitWord = (x, w) => String(x).trim().toLowerCase() === String(w).trim().toLowerCase();
 
+const newPid = () => { const a = "abcdefghijklmnopqrstuvwxyz0123456789", r = new Uint8Array(8); (window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256)}).getRandomValues(r); return "p" + [...r].map(x => a[x % 36]).join(""); };
 let pid = ls.get("dg_pid");
-if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid); }
+if (!pid || !/^p[a-z0-9]{6,12}$/.test(pid)) { pid = newPid(); ls.set("dg_pid", pid); }
 
 function toast(t){ const el=$("toast"); el.textContent=t; el.style.opacity=1; clearTimeout(toast.h); toast.h=setTimeout(()=>el.style.opacity=0,2200); }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
@@ -72,7 +73,8 @@ function getName(){
 }
 // ---------- 頭像 ----------
 const AVS = ["🐱","🐶","🐰","🐼","🦊","🐸","🐯","🐷","🐵","🐧","🦄","🐻","🐨","🐹","🐮","🐔","🐙","🦖","🐳","🦉","👻","🤖","👽","🎃"];
-let myAv = ls.get("dg_av") || ("e:" + AVS[Math.floor(Math.random()*AVS.length)]);
+let myAv = ls.get("dg_av");
+if (!myAv) { myAv = "e:" + AVS[Math.floor(Math.random()*AVS.length)]; ls.set("dg_av", myAv); }
 function avEl(av){
   const sp = el("span","av");
   if (typeof av === "string" && av.startsWith("data:image/")) { const im = document.createElement("img"); im.src = av; im.alt = ""; sp.appendChild(im); }
@@ -141,7 +143,7 @@ function moved(){
   myCode = ""; ls.set("dg_xcode", "");
   if (ls.get("dg_moved_from") === pid) return;
   // 舊手機：換成全新身分，避免兩支手機同一個身分
-  pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid);
+  pid = newPid(); ls.set("dg_pid", pid);
   stats = { g:0, w:0, s:0, c:0, d:0 }; ls.set("dg_stats", "{}"); friends = {}; ls.set("dg_friends", "{}"); fOut = {}; ls.set("dg_fout", "{}"); fIn = {}; renderFriends(); mySeen = new Uint8Array(SEEN_BITS / 8); ls.set("dg_seen", "");
   paintStats(); toast("你的資料已經搬到其他手機，這支手機改用新身分");
   $("myFc").textContent = myFc(); listenInvites(); listenRequests();
@@ -253,7 +255,10 @@ function listenRequests(){
   let first = true;
   inRef.on("value", s => {
     const v = s.val() || {}, before = Object.keys(fIn).length;
-    fIn = v; renderFriends();
+    fIn = v;
+    // 對方把你刪了又重加：你這邊本來就是好友 → 自動接受
+    Object.keys(v).forEach(k => { if (friends[k]) { acceptFriend(k); delete v[k]; } });
+    renderFriends();
     if (!first && Object.keys(v).length > before) { sfx.join(); toast("收到新的好友邀請"); }
     first = false;
   });
@@ -423,9 +428,16 @@ document.querySelectorAll("#pubSeg button").forEach(b => b.onclick = () => { isP
 paintSeg();
 
 async function createRoom(n, pub){
-  let c, tries = 0;
-  do { c = String(Math.floor(1000 + Math.random()*9000)); tries++; }
-  while ((await db.ref("rooms/"+c+"/players").get()).exists() && tries < 8);
+  let c = null;
+  for (let i = 0; i < 20 && !c; i++) {
+    const t = String(Math.floor(1000 + Math.random()*9000));
+    const [pl, mt] = await Promise.all([db.ref("rooms/"+t+"/players").get(), db.ref("rooms/"+t+"/meta").get()]);
+    const m = mt.val();
+    // 有人在、或房主最近還有心跳（可能剛好全員短暫斷線）→ 換一個號碼
+    if (pl.exists() || (m && now() - (m.hb || m.created || 0) < 120000)) continue;
+    c = t;
+  }
+  if (!c) { $("homeErr").textContent = "房間太多了，請稍後再試"; return false; }
   await db.ref("rooms/"+c).set({ meta:{ host:pid, pub, drawTime:30, v: APP_V, created:firebase.database.ServerValue.TIMESTAMP }, game:{ phase:"lobby", turn:0 } });
   return enter(c, n);
 }
@@ -651,7 +663,7 @@ $("invLink").onclick = async () => {
 };
 
 // ---------- listeners ----------
-let soundReady = false, lastCount = 0, endCounted = "";
+let soundReady = false, lastCount = 0, endCounted = "", sawPlay = "";
 function listen(){
   soundReady = false; setTimeout(() => { soundReady = true; }, 1500);
   R.child("meta").on("value", s => { meta = s.val(); if (!meta) { toast("房間已關閉"); leave(); return; } checkHost(); render(); });
@@ -679,8 +691,9 @@ function listen(){
         else if (game.phase === "reveal") sfx.reveal();
         else if (game.phase === "end") sfx.fanfare();
       }
-      if (game.phase === "end" && players[pid] && endCounted !== code + ":" + game.turn) {
-        endCounted = code + ":" + game.turn;
+      if (game.phase === "draw") sawPlay = code;
+      if (game.phase === "end" && players[pid] && sawPlay === code && endCounted !== code + ":" + game.turn) {
+        endCounted = code + ":" + game.turn; sawPlay = "";
         const my = players[pid].score || 0, top = Math.max(...Object.values(players).map(v => (v && v.score) || 0));
         stats.g++; stats.s += my; if (my > 0 && my === top) stats.w++;
         ls.set("dg_stats", JSON.stringify(stats)); paintStats(); xferSync();
