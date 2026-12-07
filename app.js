@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const APP_V = window.APP_VERSION || "0.0.0";
 const verCmp = (x, y) => { const p = s => String(typeof s === "number" ? "0.0." + s : (s || "0")).split(".").map(n => parseInt(n, 10) || 0);
   const A = p(x), B = p(y); for (let i = 0; i < 3; i++) { if ((A[i]||0) !== (B[i]||0)) return (A[i]||0) - (B[i]||0); } return 0; };
-const MAX = 6, ROUNDS = 6, CHOOSE_MS = 15000, REVEAL_MS = 5000;
+const MAX = 6, ROUNDS = 6, CHOOSE_MS = 15000, REVEAL_MS = 8000;
 const COLORS = ["#000000","#6b6b6b","#bdbdbd","#ffffff","#e63946","#ff8fab","#ff9f1c","#ffd23f",
                 "#f5c9a6","#c68642","#8d5524","#8ac926","#2a9d3f","#1b5e20","#8ecae6","#3a86ff","#1d3557","#8338ec"];
 const SIZES = [4, 10, 22];
@@ -438,7 +438,7 @@ async function createRoom(n, pub){
     c = t;
   }
   if (!c) { $("homeErr").textContent = "房間太多了，請稍後再試"; return false; }
-  await db.ref("rooms/"+c).set({ meta:{ host:pid, pub, drawTime:30, v: APP_V, created:firebase.database.ServerValue.TIMESTAMP }, game:{ phase:"lobby", turn:0 } });
+  await db.ref("rooms/"+c).set({ meta:{ host:pid, pub, drawTime:45, v: APP_V, created:firebase.database.ServerValue.TIMESTAMP }, game:{ phase:"lobby", turn:0 } });
   return enter(c, n);
 }
 async function joinCode(c, n, quiet){
@@ -1121,7 +1121,7 @@ function renderOverlay(){
     o.appendChild(el("p","muted","把房號 "+code+" 給朋友，或按右上「邀請」"));
     if (isHost) {
       o.appendChild(setRow("房間", ["公開","私人"], meta.pub===false?"私人":"公開", v=>R.child("meta/pub").set(v==="公開"), ""));
-      o.appendChild(setRow("每題", [30,45,60], meta.drawTime, v=>R.child("meta/drawTime").set(v), "秒"));
+      o.appendChild(setRow("每題", [45,60,90], meta.drawTime, v=>R.child("meta/drawTime").set(v), "秒"));
       const b = el("button","pri", n<2 ? "至少 2 人才能開始" : "開始遊戲"); b.disabled = n<2; b.onclick = startGame; o.appendChild(b);
     } else o.appendChild(el("p","muted","等待房主（★）開始遊戲… 共 "+ROUNDS+" 輪，每題 "+meta.drawTime+" 秒"));
   } else if (ph === "choose") {
@@ -1330,7 +1330,7 @@ function clearSplats(){ const l = $("fxl"); [...l.children].forEach(c => { c.sty
 let lastTickS = -1;
 setInterval(() => {
   const t = $("gTimer");
-  if (!game || !(game.phase==="draw"||game.phase==="choose")) { t.classList.add("hide"); music.fast(false); return; }
+  if (!game || !(game.phase==="draw"||game.phase==="choose"||game.phase==="reveal")) { t.classList.add("hide"); music.fast(false); return; }
   const s = Math.max(0, Math.ceil((game.endsAt - now())/1000));
   if (game.phase === "draw" && s <= 5 && s > 0 && s !== lastTickS) sfx.tick(s === 1);
   music.fast(game.phase === "draw" && s <= 10);
