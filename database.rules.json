@@ -9,6 +9,20 @@
         ".validate": "$code.matches(/^[0-9]{4}$/)"
       }
     },
+    "online": {
+      "$pid": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$pid.matches(/^p[a-z0-9]{4,12}$/)"
+      }
+    },
+    "xfer": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$code.matches(/^[A-Z0-9]{8}$/)"
+      }
+    },
     "rooms": {
       "$code": {
         ".validate": "$code.matches(/^[0-9]{4}$/)",

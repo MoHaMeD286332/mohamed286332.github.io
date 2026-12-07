@@ -21,7 +21,7 @@ function markSeen(w){
   if (!w || seenHas(mySeen, w)) return;
   const i = wordHash(w); mySeen[i >> 3] |= 1 << (i & 7);
   const s = bytesToB64(mySeen); ls.set("dg_seen", s);
-  clearTimeout(seenUpT); seenUpT = setTimeout(() => { if (R) R.child("players/"+pid+"/seen").set(s); }, 800);
+  clearTimeout(seenUpT); seenUpT = setTimeout(() => { if (R) R.child("players/"+pid+"/seen").set(s); if (typeof xferSync === "function") xferSync(); }, 800);
 }
 const hitWord = (x, w) => String(x).trim().toLowerCase() === String(w).trim().toLowerCase();
 
@@ -63,7 +63,8 @@ let invite = (qp && /^\d{4}$/.test(qp)) ? qp : "";
 function getName(){
   const n = $("name").value.trim().slice(0,10);
   if (!n) { $("homeErr").textContent = "請先輸入暱稱"; $("name").focus(); return null; }
-  ls.set("dg_name", n); return n;
+  if (ls.get("dg_name") !== n) { ls.set("dg_name", n); xferSync(); }
+  return n;
 }
 // ---------- 頭像 ----------
 const AVS = ["🐱","🐶","🐰","🐼","🦊","🐸","🐯","🐷","🐵","🐧","🦄","🐻","🐨","🐹","🐮","🐔","🐙","🦖","🐳","🦉","👻","🤖","👽","🎃"];
@@ -76,7 +77,7 @@ function avEl(av){
 }
 function paintMe(){ const b = $("avMe"); const n = avEl(myAv); b.replaceWith(n); n.id = "avMe"; }
 function setAv(v){
-  myAv = v; ls.set("dg_av", v); paintMe(); paintGrid();
+  myAv = v; ls.set("dg_av", v); paintMe(); paintGrid(); xferSync();
   if (R) R.child("players/"+pid+"/av").set(v);
 }
 function paintGrid(){
@@ -101,6 +102,182 @@ $("avFile").onchange = e => {
   im.src = url;
 };
 paintMe();
+
+// ---------- 戰績 ----------
+let stats = (() => { try { return Object.assign({ g:0, w:0, s:0, c:0, d:0 }, JSON.parse(ls.get("dg_stats") || "{}")); } catch (e) { return { g:0, w:0, s:0, c:0, d:0 }; } })();
+function paintStats(){
+  $("stats").textContent = stats.g ? `戰績：${stats.g} 局・${stats.w} 勝・累積 ${stats.s} 分・猜對 ${stats.c} 題` : "戰績：還沒玩過";
+}
+function addStat(k, v){ stats[k] = (stats[k] || 0) + v; ls.set("dg_stats", JSON.stringify(stats)); paintStats(); xferSync(); }
+paintStats();
+
+// ---------- 引繼碼（換手機） ----------
+const XA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+let myCode = ls.get("dg_xcode") || "";
+const fmtCode = c => c.slice(0,4) + "-" + c.slice(4);
+const cleanCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function sha(s){
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
+  catch (e) { let h = 5381; for (const ch of s) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return "x" + h.toString(16); }
+}
+const profile = () => ({ pid, name: ls.get("dg_name") || "", av: myAv, seen: bytesToB64(mySeen), stats, friends });
+let xferT = 0;
+function xferSync(){
+  if (!myCode || !db) return;
+  clearTimeout(xferT);
+  xferT = setTimeout(async () => {
+    try {
+      const ref = db.ref("xfer/" + myCode), s = await ref.child("pin").get();
+      if (!s.exists()) return moved();            // 已經被新手機用掉 → 這支換新身分
+      ref.child("data").set(profile());
+    } catch (e) {}
+  }, 1500);
+}
+function moved(){
+  myCode = ""; ls.set("dg_xcode", "");
+  if (ls.get("dg_moved_from") === pid) return;
+  // 舊手機：換成全新身分，避免兩支手機同一個身分
+  pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid);
+  stats = { g:0, w:0, s:0, c:0, d:0 }; ls.set("dg_stats", "{}"); friends = {}; ls.set("dg_friends", "{}"); renderFriends(); mySeen = new Uint8Array(SEEN_BITS / 8); ls.set("dg_seen", "");
+  paintStats(); toast("你的資料已經搬到其他手機，這支手機改用新身分");
+}
+const xErr = t => { $("xErr").textContent = t || ""; };
+function xTab(tab){
+  document.querySelectorAll(".xtabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("xMake").classList.toggle("hide", tab !== "make"); $("xUse").classList.toggle("hide", tab !== "use"); xErr();
+}
+document.querySelectorAll(".xtabs button").forEach(b => b.onclick = () => xTab(b.dataset.t));
+$("btnXfer").onclick = () => {
+  xTab("make"); $("xfer").classList.remove("hide");
+  if (myCode) { $("xCode").textContent = fmtCode(myCode); $("xShow").classList.remove("hide"); $("xGen").textContent = "改用新密碼重新產生"; }
+  else { $("xShow").classList.add("hide"); $("xGen").textContent = "產生引繼碼"; }
+};
+$("xClose").onclick = () => $("xfer").classList.add("hide");
+$("xfer").onclick = e => { if (e.target === $("xfer")) $("xfer").classList.add("hide"); };
+$("xGen").onclick = async () => {
+  const pin = $("xPin1").value.trim();
+  if (!/^\d{4}$/.test(pin)) return xErr("密碼要 4 位數字");
+  if (!db) return xErr("尚未連線");
+  xErr(); $("xGen").disabled = true;
+  try {
+    if (myCode) await db.ref("xfer/" + myCode).remove();   // 舊碼作廢
+    let c = "";
+    for (let i = 0; i < 6; i++) {
+      c = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => XA[x % XA.length]).join("");
+      if (!(await db.ref("xfer/" + c + "/pin").get()).exists()) break;
+    }
+    await db.ref("xfer/" + c).set({ pin: await sha(c + ":" + pin), data: profile(), t: firebase.database.ServerValue.TIMESTAMP });
+    myCode = c; ls.set("dg_xcode", c);
+    $("xCode").textContent = fmtCode(c); $("xShow").classList.remove("hide"); $("xGen").textContent = "改用新密碼重新產生"; $("xPin1").value = "";
+  } catch (e) { console.error(e); xErr("產生失敗，請檢查網路"); }
+  $("xGen").disabled = false;
+};
+$("xCopy").onclick = async () => { try { await navigator.clipboard.writeText("你畫我猜引繼碼 " + $("xCode").textContent); toast("已複製"); } catch (e) { toast("請長按引繼碼自己複製"); } };
+let xTries = 0;
+$("xLoad").onclick = async () => {
+  const c = cleanCode($("xCodeIn").value), pin = $("xPin2").value.trim();
+  if (c.length !== 8) return xErr("引繼碼是 8 個英數字");
+  if (!/^\d{4}$/.test(pin)) return xErr("密碼要 4 位數字");
+  if (xTries >= 5) return xErr("錯太多次了，請稍後再試");
+  if (!db) return xErr("尚未連線");
+  xErr(); $("xLoad").disabled = true;
+  try {
+    const s = await db.ref("xfer/" + c).get();
+    if (!s.exists()) { xErr("找不到這組引繼碼，可能打錯或已經用過"); }
+    else if (s.val().pin !== await sha(c + ":" + pin)) { xTries++; xErr("密碼錯誤"); }
+    else {
+      const d = s.val().data || {};
+      await db.ref("xfer/" + c).remove();                  // 用過就失效
+      if (d.pid) { ls.set("dg_pid", d.pid); ls.set("dg_moved_from", ""); }
+      if (d.name) ls.set("dg_name", d.name);
+      if (d.av) ls.set("dg_av", d.av);
+      if (d.seen) ls.set("dg_seen", d.seen);
+      if (d.stats) ls.set("dg_stats", JSON.stringify(d.stats));
+      if (d.friends) ls.set("dg_friends", JSON.stringify(d.friends));
+      ls.set("dg_xcode", "");
+      toast("搬家完成！");
+      setTimeout(() => location.reload(), 700);
+    }
+  } catch (e) { console.error(e); xErr("讀取失敗，請檢查網路"); }
+  $("xLoad").disabled = false;
+};
+// 這支手機如果之前產生過引繼碼，打開時確認還有沒有效
+setTimeout(xferSync, 2000);
+
+// ---------- 好友 ----------
+var friends = (() => { try { return JSON.parse(ls.get("dg_friends") || "{}") || {}; } catch (e) { return {}; } })();
+const fOnline = {}, fSubs = {};
+const myFc = () => pid.slice(1).toUpperCase();
+const fcToPid = s => "p" + String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function saveFriends(){ ls.set("dg_friends", JSON.stringify(friends)); xferSync(); subFriends(); renderFriends(); }
+function addFriend(fp, name, av){
+  if (!fp || fp === pid) return false;
+  const had = !!friends[fp];
+  friends[fp] = { n: name || (friends[fp] && friends[fp].n) || "好友", a: av || (friends[fp] && friends[fp].a) || "" };
+  saveFriends(); return !had;
+}
+function subFriends(){
+  if (!db) return;
+  Object.keys(fSubs).forEach(fp => { if (!friends[fp]) { db.ref("online/"+fp).off("value", fSubs[fp]); delete fSubs[fp]; delete fOnline[fp]; } });
+  Object.keys(friends).forEach(fp => {
+    if (fSubs[fp]) return;
+    fSubs[fp] = db.ref("online/"+fp).on("value", s => {
+      const v = s.val(); fOnline[fp] = v;
+      if (v && v.n && friends[fp] && (friends[fp].n !== v.n || friends[fp].a !== v.a)) { friends[fp].n = v.n; friends[fp].a = v.a || ""; ls.set("dg_friends", JSON.stringify(friends)); }
+      renderFriends();
+    });
+  });
+}
+function renderFriends(){
+  const box = $("fList"); if (!box) return; box.textContent = "";
+  const t = now(), ids = Object.keys(friends);
+  if (!ids.length) { box.appendChild(el("p","empty","還沒有好友。在房間裡點別人的名字，或輸入好友碼就能加")); return; }
+  const live = fp => { const o = fOnline[fp]; return o && t - (o.t || 0) < 45000 ? o : null; };
+  ids.sort((x, y) => (live(y) ? 1 : 0) - (live(x) ? 1 : 0) || String(friends[x].n).localeCompare(String(friends[y].n)));
+  ids.forEach(fp => {
+    const f = friends[fp], o = live(fp), row = el("div","friend");
+    const dot = el("i","dot"+(o ? " on" : "")); row.appendChild(dot);
+    row.appendChild(avEl(f.a ? "e:" + f.a : ""));
+    const info = el("div","fi"); info.appendChild(el("b", null, f.n || "好友"));
+    info.appendChild(el("small", null, !o ? "離線" : o.r ? "在房間 " + o.r + "・" + (o.ph === "lobby" ? "等待中" : "遊戲中") + "・" + (o.c || 1) + "/" + MAX : "在線上"));
+    row.appendChild(info);
+    if (o && o.r) {
+      const b = el("button", (o.c || 1) >= MAX ? null : "alt", (o.c || 1) >= MAX ? "已滿" : "一起玩");
+      b.disabled = (o.c || 1) >= MAX || (R && code === o.r);
+      b.onclick = async () => { const n = getName(); if (!n || busy) return; setBusy(true); $("homeErr").textContent = "";
+        try { await joinCode(o.r, n); } catch (e) { $("homeErr").textContent = "加入失敗，請檢查網路"; } setBusy(false); };
+      row.appendChild(b);
+    }
+    const x = el("button","fx","✕"); x.setAttribute("aria-label","刪除好友 " + (f.n || ""));
+    x.onclick = () => { if (x.dataset.sure) { delete friends[fp]; saveFriends(); } else { x.dataset.sure = 1; x.textContent = "刪除?"; setTimeout(() => { delete x.dataset.sure; x.textContent = "✕"; }, 2500); } };
+    row.appendChild(x);
+    box.appendChild(row);
+  });
+}
+$("myFc").textContent = myFc();
+$("fcCopy").onclick = async () => { try { await navigator.clipboard.writeText("加我好友！你畫我猜好友碼 " + myFc()); toast("已複製好友碼"); } catch (e) { toast("好友碼：" + myFc()); } };
+$("fcAdd").onclick = async () => {
+  const fp = fcToPid($("fcIn").value);
+  if (fp.length < 6) return toast("好友碼格式不對");
+  if (fp === pid) return toast("這是你自己的好友碼");
+  try {
+    const s = db ? await db.ref("online/"+fp).get() : null, v = s && s.val();
+    addFriend(fp, v && v.n, v && v.a); $("fcIn").value = "";
+    toast(v && v.n ? "已加「" + v.n + "」為好友" : "已加入好友（對方上線後會顯示名字）");
+  } catch (e) { toast("加入失敗，請檢查網路"); }
+};
+// 自己的在線狀態：好友看得到你在不在線、在哪個房間
+function pushOnline(){
+  if (!db || document.hidden) return;
+  const emo = typeof myAv === "string" && myAv.startsWith("e:") ? myAv.slice(2) : "";
+  const ref = db.ref("online/"+pid);
+  ref.set({ n: ls.get("dg_name") || "", a: emo, r: R ? code : "", ph: game ? game.phase : "", c: Object.keys(players || {}).length, t: now() });
+  ref.onDisconnect().remove();
+}
+setInterval(pushOnline, 15000);
+setTimeout(() => { subFriends(); renderFriends(); pushOnline(); }, 800);
+setInterval(renderFriends, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pushOnline(); else if (db) db.ref("online/"+pid).remove(); });
 
 function setBusy(on, label){
   busy = on;
@@ -241,6 +418,7 @@ async function enter(c, n, quiet){
   $("inst").classList.add("hide");
   $("gCode").textContent = c;
   listen();
+  setTimeout(pushOnline, 500);
   return true;
 }
 
@@ -260,6 +438,7 @@ function leave(){
   }
   meta=null; players={}; game=null; strokes={}; live=null; chat=[];
   history.replaceState(null, "", location.pathname);
+  setTimeout(pushOnline, 300);
   $("game").classList.add("hide"); $("home").classList.remove("hide");
 }
 $("btnLeave").onclick = () => { if (confirmLeave()) leave(); };
@@ -272,7 +451,7 @@ $("btnShare").onclick = async () => {
 };
 
 // ---------- listeners ----------
-let soundReady = false, lastCount = 0;
+let soundReady = false, lastCount = 0, endCounted = "";
 function listen(){
   soundReady = false; setTimeout(() => { soundReady = true; }, 1500);
   R.child("meta").on("value", s => { meta = s.val(); if (!meta) { toast("房間已關閉"); leave(); return; } checkHost(); render(); });
@@ -299,6 +478,12 @@ function listen(){
         else if (game.phase === "reveal") sfx.reveal();
         else if (game.phase === "end") sfx.fanfare();
       }
+      if (game.phase === "end" && players[pid] && endCounted !== code + ":" + game.turn) {
+        endCounted = code + ":" + game.turn;
+        const my = players[pid].score || 0, top = Math.max(...Object.values(players).map(v => (v && v.score) || 0));
+        stats.g++; stats.s += my; if (my > 0 && my === top) stats.w++;
+        ls.set("dg_stats", JSON.stringify(stats)); paintStats(); xferSync();
+      }
     }
     render();
   });
@@ -315,6 +500,7 @@ function listen(){
   const cq = chatQ = R.child("chat").limitToLast(60);
   cq.on("child_added", s => { const m = Object.assign({ key:s.key }, s.val()); chat.push(m); renderChat();
     if (!soundReady) return;
+    if (m.k === "ok" && m.p === pid) addStat("c", 1);
     if (m.k === "ok") (m.p === pid ? sfx.win() : sfx.ding()); else if ((m.k === "m" || m.k === "g") && m.p !== pid) sfx.pop(); });
   cq.on("child_removed", s => { chat = chat.filter(m=>m.key!==s.key); renderChat(); });
 }
@@ -515,6 +701,7 @@ function drawerDuty(){
     if (myWordTurn !== g.turn) return;
     drawerLock = k+":ans";
     R.update({ "game/answer": myWord, ["used/"+myWord]: true });
+    addStat("d", 1);
     sys("答案是「"+myWord+"」，"+Object.keys(g.guessed||{}).length+" 人猜對");
   }
 }
@@ -689,6 +876,8 @@ function render(){
   const pl = $("players"); pl.textContent = "";
   sorted().sort((a,b)=>(players[b].score||0)-(players[a].score||0)).forEach(p => {
     const d = el("div","pl"+(p===me?" me":"")+(p===g.drawer&&ph!=="lobby"&&ph!=="end"?" dr":"")+(g.guessed&&g.guessed[p]&&ph==="draw"?" ok":""));
+    if (p !== me) { d.title = "點一下加好友"; d.onclick = () => { const v = players[p] || {}; const emo = typeof v.av === "string" && v.av.startsWith("e:") ? v.av.slice(2) : ""; toast(addFriend(p, v.name, emo) ? "已加「" + (v.name || "") + "」為好友" : "「" + (v.name || "") + "」已經是好友了"); }; }
+    if (p !== me && friends[p]) d.classList.add("fr");
     d.appendChild(avEl(players[p].av));
     const tx = el("div");
     tx.appendChild(el("b",null,(meta.host===p?"★ ":"")+(p===g.drawer&&(ph==="draw"||ph==="choose")?"✎ ":"")+players[p].name));
