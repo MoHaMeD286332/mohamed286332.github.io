@@ -874,7 +874,7 @@ function reveal(){
   R.child("live").remove();
 }
 
-// ---------- 出題者手機：抽題、保管答案、提示、判斷答案、公布答案 ----------
+// ---------- 出題者手機：抽題、保管答案、判斷答案、公布答案 ----------
 let myChoices = [], myChoiceTurn = -1, myWord = "", myWordTurn = -1, drawerLock = "";
 function loadMyWord(){
   try { const o = JSON.parse(ls.get("dg_word_"+code) || "null"); if (o && game && o.turn === game.turn) { myWord = o.w; myWordTurn = o.turn; } } catch (e) {}
@@ -904,15 +904,6 @@ function drawerDuty(){
   } else if (g.phase === "draw") {
     if (myWordTurn !== g.turn) loadMyWord();
     if (myWordTurn !== g.turn) return;
-    const total = meta.drawTime*1000, left = g.endsAt - t;
-    const want = left < total*0.25 ? 2 : left < total*0.5 ? 1 : 0;
-    if (want > (g.hintN||0) && drawerLock !== k+":h"+want && [...myWord].length > 1) {
-      drawerLock = k+":h"+want;
-      const chars = [...myWord], cur = [...(g.hint||"")];
-      const hidden = cur.map((c,i)=>c==="＿"?i:-1).filter(i=>i>=0);
-      if (hidden.length <= 1) R.child("game/hintN").set(want);
-      else { const i = hidden[Math.floor(Math.random()*hidden.length)]; cur[i] = chars[i]; R.child("game").update({ hint: cur.join(""), hintN: want }); }
-    }
   } else if (g.phase === "reveal" && !g.answer && drawerLock !== k+":ans") {
     if (myWordTurn !== g.turn) loadMyWord();
     if (myWordTurn !== g.turn) return;
