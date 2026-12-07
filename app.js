@@ -330,7 +330,7 @@ function checkHost(){
   setHost(meta.host === pid);
 }
 
-// 離開畫面太久（超過 25 秒）→ 回來時直接回首頁，不再自動加回房間
+// 離開畫面太久（超過 15 秒）→ 回來時直接回首頁，不再自動加回房間
 let hiddenAt = 0, lastInRoomAt = Date.now();
 const awayTooLong = () => (hiddenAt && Date.now() - hiddenAt > PLAYER_TIMEOUT) || Date.now() - lastInRoomAt > PLAYER_TIMEOUT;
 function rejoin(){
@@ -360,9 +360,9 @@ setInterval(() => {
   });
 }, 1000);
 
-// 每個玩家每 8 秒回報「我還在」；房主把超過 25 秒沒回報的人移出（關掉網頁但伺服器還沒發現的情況）
-const PLAYER_TIMEOUT = 25000;
-setInterval(() => { if (R && players[pid]) R.child("players/"+pid+"/hb").set(now()); }, 8000);
+// 每個玩家每 5 秒回報「我還在」；房主把超過 15 秒沒回報的人移出（關掉網頁但伺服器還沒發現的情況）
+const PLAYER_TIMEOUT = 15000;
+setInterval(() => { if (R && players[pid]) R.child("players/"+pid+"/hb").set(now()); }, 5000);
 setInterval(() => {
   if (!R || !isHost) return;
   const t = now();
