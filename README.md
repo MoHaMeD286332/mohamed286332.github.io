@@ -72,7 +72,10 @@ PWA 必須用 https 網址才能「加入主畫面」。
 | words.js | 題庫（依種類分類），可自行增刪 |
 | firebase-config.js | Firebase 設定 |
 | manifest.webmanifest / sw.js / icon-192.png / icon-512.png | PWA 安裝與離線快取 |
+| version.json | 目前版本號，用來自動更新 |
 | database.rules.json | Realtime Database 規則 |
 
 ## 備註
-- 更新程式後若手機沒變，把 `sw.js` 第一行的版本號（目前 `dg-v25`）加 1 再上傳，或把 App 關掉重開
+- 更新不用停機：遊戲每分鐘檢查 `version.json`，有新版時在首頁直接更新；在房間裡會等回到大廳或這局結束才更新，更新完自動回到同一個房間、分數保留
+- 發布新版時三個地方的版本號要一起 +1：`app.js` 的 `APP_V`、`version.json`、`sw.js` 第一行（目前都是 26）
+- Firebase 規則按「發布」立即生效，不會清掉房間，也不用停機

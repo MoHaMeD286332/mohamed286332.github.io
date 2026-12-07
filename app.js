@@ -1,5 +1,6 @@
 {
 const $ = id => document.getElementById(id);
+const APP_V = 26;   // 每次更新都 +1，並同步改 version.json 和 sw.js
 const MAX = 6, ROUNDS = 6, CHOOSE_MS = 15000, REVEAL_MS = 5000;
 const COLORS = ["#000000","#6b6b6b","#bdbdbd","#ffffff","#e63946","#ff8fab","#ff9f1c","#ffd23f",
                 "#f5c9a6","#c68642","#8d5524","#8ac926","#2a9d3f","#1b5e20","#8ecae6","#3a86ff","#1d3557","#8338ec"];
@@ -422,11 +423,12 @@ async function createRoom(n, pub){
   let c, tries = 0;
   do { c = String(Math.floor(1000 + Math.random()*9000)); tries++; }
   while ((await db.ref("rooms/"+c+"/players").get()).exists() && tries < 8);
-  await db.ref("rooms/"+c).set({ meta:{ host:pid, pub, drawTime:30, created:firebase.database.ServerValue.TIMESTAMP }, game:{ phase:"lobby", turn:0 } });
+  await db.ref("rooms/"+c).set({ meta:{ host:pid, pub, drawTime:30, v: APP_V, created:firebase.database.ServerValue.TIMESTAMP }, game:{ phase:"lobby", turn:0 } });
   return enter(c, n);
 }
 async function joinCode(c, n, quiet){
   const m = await db.ref("rooms/"+c+"/meta").get();
+  if (m.exists() && (m.val().v || 0) > APP_V) { updateNow(c); return false; }   // 房間是新版開的 → 先更新再進
   if (!m.exists()) { if (!quiet) $("homeErr").textContent = "找不到房號 " + c; return false; }
   return enter(c, n, quiet);
 }
@@ -476,6 +478,44 @@ codeIn.addEventListener("input", async () => {
 });
 codeIn.addEventListener("focus", paintPin); codeIn.addEventListener("blur", paintPin);
 if (invite) setBusy(false);
+
+// ---------- 自動更新：不用停機，大家最多一分鐘內換成新版 ----------
+let updating = false;
+function updateNow(joinCode_){
+  updating = true;
+  if (joinCode_) ls.set("dg_autojoin", JSON.stringify({ c: joinCode_, t: Date.now() }));
+  toast("更新到新版本…");
+  setTimeout(() => location.reload(), 600);
+}
+let newerV = 0;
+async function checkVersion(){
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const v = Number((await r.json()).v) || 0;
+    if (v > APP_V) newerV = v;
+  } catch (e) {}
+  maybeUpdate();
+}
+function maybeUpdate(){
+  if (!newerV) return;
+  if (!R) return updateNow("");                                         // 在首頁：直接更新
+  if (game && (game.phase === "lobby" || game.phase === "end")) {       // 在房間：等回到大廳或這局結束
+    const c = code; leaveForUpdate(); updateNow(c);
+  }
+}
+function leaveForUpdate(){ /* 不主動離開：重新整理後幾秒內自動回來，分數保留，不會被說離開 */ }
+setInterval(checkVersion, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+setTimeout(checkVersion, 3000);
+// 更新完自動回到原本的房間
+(() => {
+  let aj = null; try { aj = JSON.parse(ls.get("dg_autojoin") || "null"); } catch (e) {}
+  ls.set("dg_autojoin", "");
+  if (!aj || !aj.c || Date.now() - aj.t > 60000) return;
+  const n = ls.get("dg_name"); if (!n) return;
+  setTimeout(async () => { try { await joinCode(aj.c, n, true); } catch (e) {} }, 1200);
+})();
 
 // 公開房間列表
 const PH = { lobby:"等待中", choose:"遊戲中", draw:"遊戲中", reveal:"遊戲中", end:"結算中" };
@@ -608,6 +648,7 @@ function listen(){
     if (prev !== game.phase + ":" + game.turn + ":" + game.drawer) {
       processInbox(); drawerDuty();
       if (game.phase !== "reveal") clearSplats();
+      if (game.phase === "lobby" || game.phase === "end") setTimeout(maybeUpdate, 1500);
       if (soundReady) {
         if (game.phase === "choose" && game.drawer === pid) sfx.turn();
         else if (game.phase === "draw") sfx.go();
@@ -696,6 +737,7 @@ setInterval(() => {
 }, 3000);
 // 關掉網頁或離開頁面時，先把自己移出房間（分數保留在手機，回來還在）
 window.addEventListener("pagehide", () => {
+  if (updating) return;                            // 自動更新的重新整理，不算離開
   if (db) db.ref("online/"+pid).remove();          // 關掉 App → 好友馬上看到你離線
   if (!R) return;
   const others = Object.keys(players).filter(p => p !== pid).length;
@@ -743,6 +785,7 @@ let fewAt = 0;
 function tooFew(){ if (sorted().length >= 2) { fewAt = 0; return false; } fewAt = fewAt || Date.now(); return Date.now() - fewAt > GRACE; }
 function hostTick(){
   if (!game || !meta || meta.host !== pid) return;
+  if ((meta.v || 0) < APP_V) R.child("meta/v").set(APP_V);
   const g = game, t = now(), k = g.phase+":"+g.turn;
   if (g.phase === "choose") {
     if (gone(g.drawer)) return once(k+":gone", ()=>{ sys("出題者離開了，換下一位"); nextTurn(); });
