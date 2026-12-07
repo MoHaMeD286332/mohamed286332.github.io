@@ -486,12 +486,9 @@ $("ver").onclick = () => {
   const box = $("logBody"); box.textContent = "";
   (window.CHANGELOG || []).forEach(r => {
     const sec = el("section","logv");
-    sec.appendChild(el("h3", null, "v" + r.v + "　" + (r.title || "")));
+    sec.appendChild(el("h3", null, "v" + r.v));
     sec.appendChild(el("small", null, r.d || ""));
-    [["新增", r.add], ["修正", r.fix]].forEach(([h, list]) => {
-      if (!list || !list.length) return;
-      sec.appendChild(el("b", null, h)); const ul = el("ul"); list.forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul);
-    });
+    const ul = el("ul"); (r.notes || []).forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul);
     box.appendChild(sec);
   });
   $("logSheet").classList.remove("hide");
