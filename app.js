@@ -227,7 +227,7 @@ async function enter(c, n, quiet){
     if (Object.entries(pl).some(([k, v]) => k !== pid && v && same(v.name))) { why = "name"; return; }   // 同房間名字不能重複
     if (pl[pid]) { pl[pid].name = n; pl[pid].av = myAv; pl[pid].seen = bytesToB64(mySeen); return pl; }
     if (Object.keys(pl).length >= MAX) { why = "full"; return; }          // 房間已滿 → 中止
-    pl[pid] = { name:n, av: myAv, joined: now(), score: Number(ls.get("dg_sc_"+c)||0), seen: bytesToB64(mySeen) };
+    pl[pid] = { name:n, av: myAv, joined: now(), hb: now(), score: Number(ls.get("dg_sc_"+c)||0), seen: bytesToB64(mySeen) };
     return pl;
   });
   if (!res.committed) {
@@ -251,12 +251,12 @@ function leave(){
   lobbyLast = "";
   if (c0) ls.set("dg_sc_"+c0, "0");   // 自己按離開 → 不保留分數
   if (ref) {
-    ["meta","players","game","strokes","live","chat","used","inbox"].forEach(k=>ref.child(k).off());
+    ["meta","players","game","strokes","live","chat","used","inbox","bye"].forEach(k=>ref.child(k).off());
     if (chatQ) chatQ.off(); chatQ = null;
     if (fxQ) fxQ.off(); fxQ = null;
     ref.child("players/"+pid).onDisconnect().cancel();
     if (last) { ref.remove(); db.ref("lobby/"+c0).remove(); }   // 最後一個人離開 → 整間房清掉
-    else ref.child("players/"+pid).remove();
+    else if (players[pid]) { ref.update({ ["players/"+pid]: null, ["bye/"+pid]: true }); ref.child("chat").push({ k:"sys", x:(ls.get("dg_name") || "玩家") + " 離開了房間", t: now() }); }
   }
   meta=null; players={}; game=null; strokes={}; live=null; chat=[];
   history.replaceState(null, "", location.pathname);
@@ -278,9 +278,10 @@ function listen(){
   R.child("meta").on("value", s => { meta = s.val(); if (!meta) { toast("房間已關閉"); leave(); return; } checkHost(); render(); });
   R.child("players").on("value", s => {
     players = s.val() || {};
-    if (players[pid]) { myJoined = players[pid].joined; ls.set("dg_sc_"+code, String(players[pid].score||0)); }
-    if (R && !players[pid] && game) { // 被移除（例如斷線後），重新加入並保留分數與順序
-      R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), score: Number(ls.get("dg_sc_"+code)||0), seen: bytesToB64(mySeen) });
+    if (players[pid]) { lastInRoomAt = Date.now(); myJoined = players[pid].joined; ls.set("dg_sc_"+code, String(players[pid].score||0)); }
+    if (R && !players[pid] && game && (document.hidden || awayTooLong())) { if (!document.hidden) kickHome(); return; }
+    if (R && !players[pid] && game) { // 短暫斷線被移除，馬上加回並保留分數與順序
+      R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), hb: now(), score: Number(ls.get("dg_sc_"+code)||0), seen: bytesToB64(mySeen) });
       R.child("players/"+pid).onDisconnect().remove();
     }
     const cnt = Object.keys(players).length; if (soundReady && cnt > lastCount) sfx.join(); lastCount = cnt;
@@ -302,6 +303,8 @@ function listen(){
     render();
   });
   R.child("inbox").on("child_added", s => processOne(s.key, s.val()));
+  R.child("bye").on("value", s => { byes = s.val() || {}; });
+  lastInRoomAt = Date.now(); hiddenAt = 0;
   R.child("used").on("value", s => { used = new Set(Object.keys(s.val() || {})); });
   const sr = R.child("strokes");
   sr.on("child_added", s => { strokes[s.key] = s.val(); draw(); });
@@ -326,6 +329,57 @@ function checkHost(){
   }
   setHost(meta.host === pid);
 }
+
+// 離開畫面太久（超過 25 秒）→ 回來時直接回首頁，不再自動加回房間
+let hiddenAt = 0, lastInRoomAt = Date.now();
+const awayTooLong = () => (hiddenAt && Date.now() - hiddenAt > PLAYER_TIMEOUT) || Date.now() - lastInRoomAt > PLAYER_TIMEOUT;
+function rejoin(){
+  if (!R) return;
+  R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), hb: now(), score: Number(ls.get("dg_sc_"+code)||0), seen: bytesToB64(mySeen) });
+  R.child("players/"+pid).onDisconnect().remove();
+  R.child("bye/"+pid).remove();
+}
+function kickHome(){ if (!R) return; leave(); toast("你離開太久，已退出房間"); }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (R && awayTooLong()) kickHome();
+  else if (R && game && !players[pid]) rejoin();
+  hiddenAt = 0;
+});
+// 房主：有人消失超過 10 秒還沒回來（而且不是自己按離開或逾時被移出的），就在聊天室說他離開了
+const roster = {}, rosterGone = {};
+let byes = {};
+setInterval(() => {
+  if (!R || !isHost) return;
+  Object.entries(players).forEach(([p, v]) => { roster[p] = (v && v.name) || roster[p] || "玩家"; delete rosterGone[p]; });
+  Object.keys(roster).forEach(p => {
+    if (players[p]) return;
+    if (byes[p]) { delete roster[p]; delete rosterGone[p]; R.child("bye/"+p).remove(); return; }
+    rosterGone[p] = rosterGone[p] || Date.now();
+    if (Date.now() - rosterGone[p] > GRACE) { sys(roster[p] + " 離開了房間"); delete roster[p]; delete rosterGone[p]; }
+  });
+}, 1000);
+
+// 每個玩家每 8 秒回報「我還在」；房主把超過 25 秒沒回報的人移出（關掉網頁但伺服器還沒發現的情況）
+const PLAYER_TIMEOUT = 25000;
+setInterval(() => { if (R && players[pid]) R.child("players/"+pid+"/hb").set(now()); }, 8000);
+setInterval(() => {
+  if (!R || !isHost) return;
+  const t = now();
+  Object.entries(players).forEach(([p, v]) => {
+    if (p === pid || !v) return;
+    const last = Math.max(v.hb || 0, v.joined || 0);
+    if (last && t - last > PLAYER_TIMEOUT) { R.update({ ["players/"+p]: null, ["bye/"+p]: true }); sys((v.name || "玩家") + " 離開了房間"); }
+  });
+}, 3000);
+// 關掉網頁或離開頁面時，先把自己移出房間（分數保留在手機，回來還在）
+window.addEventListener("pagehide", () => {
+  if (!R) return;
+  const others = Object.keys(players).filter(p => p !== pid).length;
+  if (others === 0) { R.remove(); db.ref("lobby/"+code).remove(); }
+  else { R.update({ ["players/"+pid]: null, ["bye/"+pid]: true }); sys((ls.get("dg_name") || "玩家") + " 離開了房間"); }
+});
+window.addEventListener("pageshow", e => { if (e.persisted && R && awayTooLong()) return kickHome(); if (e.persisted && R && game && !players[pid]) R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), hb: now(), score: Number(ls.get("dg_sc_"+code)||0), seen: bytesToB64(mySeen) }); });
 
 // 房主手機每 4 秒回報「我還在」；超過 12 秒沒回報（例如鎖屏），其他人依加入順序自動接手
 setInterval(() => {
