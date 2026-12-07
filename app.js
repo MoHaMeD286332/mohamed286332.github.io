@@ -8,8 +8,22 @@ const SIZES = [4, 10, 22];
 const CATOF = new Map();
 Object.entries(window.WORD_CATS || {}).forEach(([cat, str]) => String(str).split(/\s+/).forEach(w => { if (w && !CATOF.has(w)) CATOF.set(w, cat); }));
 const WORDS = [...CATOF.keys()];
-const hitWord = (x, w) => String(x).trim().toLowerCase() === String(w).trim().toLowerCase();
 const ls = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
+// 每支手機記住看過的答案（16384 位元的雜湊表，約 2 KB），出題時排除全房間的人看過的
+const SEEN_BITS = 16384;
+const wordHash = w => { let h = 2166136261; for (const ch of String(w)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % SEEN_BITS; };
+const b64ToBytes = s => { try { const bin = atob(s || ""); const u = new Uint8Array(SEEN_BITS / 8); for (let i = 0; i < Math.min(bin.length, u.length); i++) u[i] = bin.charCodeAt(i); return u; } catch (e) { return new Uint8Array(SEEN_BITS / 8); } };
+const bytesToB64 = u => { let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+let mySeen = b64ToBytes(ls.get("dg_seen"));
+const seenHas = (u, w) => { const i = wordHash(w); return (u[i >> 3] >> (i & 7)) & 1; };
+let seenUpT = 0;
+function markSeen(w){
+  if (!w || seenHas(mySeen, w)) return;
+  const i = wordHash(w); mySeen[i >> 3] |= 1 << (i & 7);
+  const s = bytesToB64(mySeen); ls.set("dg_seen", s);
+  clearTimeout(seenUpT); seenUpT = setTimeout(() => { if (R) R.child("players/"+pid+"/seen").set(s); }, 800);
+}
+const hitWord = (x, w) => String(x).trim().toLowerCase() === String(w).trim().toLowerCase();
 
 let pid = ls.get("dg_pid");
 if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid); }
@@ -206,14 +220,20 @@ setInterval(() => { if (!R) renderRooms(lobbyVal); }, 15000);
 
 async function enter(c, n, quiet){
   const ref = db.ref("rooms/"+c);
+  let why = "";
+  const same = x => String(x || "").trim().toLowerCase() === n.trim().toLowerCase();
   const res = await ref.child("players").transaction(pl => {
-    pl = pl || {};
-    if (pl[pid]) { pl[pid].name = n; pl[pid].av = myAv; return pl; }
-    if (Object.keys(pl).length >= MAX) return;          // 房間已滿 → 中止
-    pl[pid] = { name:n, av: myAv, joined: now(), score: Number(ls.get("dg_sc_"+c)||0) };
+    pl = pl || {}; why = "";
+    if (Object.entries(pl).some(([k, v]) => k !== pid && v && same(v.name))) { why = "name"; return; }   // 同房間名字不能重複
+    if (pl[pid]) { pl[pid].name = n; pl[pid].av = myAv; pl[pid].seen = bytesToB64(mySeen); return pl; }
+    if (Object.keys(pl).length >= MAX) { why = "full"; return; }          // 房間已滿 → 中止
+    pl[pid] = { name:n, av: myAv, joined: now(), score: Number(ls.get("dg_sc_"+c)||0), seen: bytesToB64(mySeen) };
     return pl;
   });
-  if (!res.committed) { if (!quiet) $("homeErr").textContent = "房間已滿（最多 "+MAX+" 人）"; return false; }
+  if (!res.committed) {
+    if (!quiet) $("homeErr").textContent = why === "name" ? "這個房間已經有人叫「" + n + "」，換個暱稱吧" : "房間已滿（最多 "+MAX+" 人）";
+    return false;
+  }
   ref.child("players/"+pid).onDisconnect().remove();
   R = ref; code = c;
   history.replaceState(null, "", "?r="+c);
@@ -260,7 +280,7 @@ function listen(){
     players = s.val() || {};
     if (players[pid]) { myJoined = players[pid].joined; ls.set("dg_sc_"+code, String(players[pid].score||0)); }
     if (R && !players[pid] && game) { // 被移除（例如斷線後），重新加入並保留分數與順序
-      R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), score: Number(ls.get("dg_sc_"+code)||0) });
+      R.child("players/"+pid).set({ name: ls.get("dg_name")||"玩家", av: myAv, joined: myJoined || now(), score: Number(ls.get("dg_sc_"+code)||0), seen: bytesToB64(mySeen) });
       R.child("players/"+pid).onDisconnect().remove();
     }
     const cnt = Object.keys(players).length; if (soundReady && cnt > lastCount) sfx.join(); lastCount = cnt;
@@ -413,7 +433,10 @@ function drawerDuty(){
   if (g.phase === "choose") {
     if (myChoiceTurn !== g.turn) {
       myChoiceTurn = g.turn;
-      let pool = WORDS.filter(w => !used.has(w)); if (pool.length < 2) pool = WORDS.slice();
+      const seens = [mySeen, ...Object.entries(players).filter(([p]) => p !== pid).map(([, v]) => b64ToBytes(v && v.seen))];
+      let pool = WORDS.filter(w => !used.has(w) && !seens.some(u => seenHas(u, w)));
+      if (pool.length < 2) pool = WORDS.filter(w => !used.has(w));
+      if (pool.length < 2) pool = WORDS.slice();
       const a = pool[Math.floor(Math.random()*pool.length)];
       const other = pool.filter(w => CATOF.get(w) !== CATOF.get(a));
       const bp = other.length ? other : pool.filter(w => w !== a);
@@ -600,6 +623,7 @@ function render(){
     else { w.textContent = g.hint || ""; w.appendChild(el("small",null, (g.cat ? g.cat + "・" : "") + g.len + " 個字")); }
   } else if (ph === "reveal") {
     const ans = g.answer || (g.drawer === me && myWordTurn === g.turn ? myWord : "");
+    if (ans) markSeen(ans);
     if (ans) { w.appendChild(el("small",null,"答案")); w.appendChild(el("span","answ",ans)); }
     else if (!players[g.drawer]) w.appendChild(el("small",null,"出題者斷線，這題跳過"));
   }
