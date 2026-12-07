@@ -1,6 +1,7 @@
 {
 const $ = id => document.getElementById(id);
-const APP_V = 27;   // 每次更新都 +1，並同步改 version.json 和 sw.js
+const APP_V = 28;          // 內部編號：每次更新都 +1，並同步改 version.json 和 sw.js
+const APP_LABEL = "1.1";   // 顯示給玩家看的版本號
 const MAX = 6, ROUNDS = 6, CHOOSE_MS = 15000, REVEAL_MS = 5000;
 const COLORS = ["#000000","#6b6b6b","#bdbdbd","#ffffff","#e63946","#ff8fab","#ff9f1c","#ffd23f",
                 "#f5c9a6","#c68642","#8d5524","#8ac926","#2a9d3f","#1b5e20","#8ecae6","#3a86ff","#1d3557","#8338ec"];
@@ -478,7 +479,7 @@ codeIn.addEventListener("input", async () => {
 });
 codeIn.addEventListener("focus", paintPin); codeIn.addEventListener("blur", paintPin);
 if (invite) setBusy(false);
-$("ver").textContent = "版本 v" + APP_V;
+$("ver").textContent = "版本 v" + APP_LABEL;
 
 // ---------- 自動更新：不用停機，大家最多一分鐘內換成新版 ----------
 let updating = false;
