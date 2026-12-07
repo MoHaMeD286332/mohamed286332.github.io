@@ -283,8 +283,8 @@ function renderInvite(){
     info.appendChild(el("small", null, !o ? "離線" : here ? "已經在這個房間" : o.r ? "在其他房間（" + o.r + "）" : "在線上"));
     row.appendChild(info);
     const recent = Date.now() - (invSentAt[fp] || 0) < 15000;
-    const b = el("button", o && !here && !recent ? "alt" : null, recent ? "已邀請" : "邀請");
-    b.disabled = !o || here || recent || Object.keys(players).length >= MAX;
+    const b = el("button", !here && !recent ? "alt" : null, recent ? "已邀請" : "邀請");
+    b.disabled = here || recent || Object.keys(players).length >= MAX;
     b.onclick = () => {
       if (!db || !R) return;
       const emo = typeof myAv === "string" && myAv.startsWith("e:") ? myAv.slice(2) : "";
@@ -297,8 +297,12 @@ function renderInvite(){
 }
 // 收到邀請
 let invNow = null, invHideT = 0;
-function showInvite(from, v){
-  if (!v || !v.r || now() - (v.t || 0) > 90000 || (R && code === v.r)) { if (db) db.ref("finv/"+pid+"/"+from).remove(); return; }
+async function showInvite(from, v){
+  if (!v || !v.r || now() - (v.t || 0) > 10*60000 || (R && code === v.r)) { if (db) db.ref("finv/"+pid+"/"+from).remove(); return; }
+  try {   // 房間還在、還有空位才顯示
+    const pl = (await db.ref("rooms/"+v.r+"/players").get()).val();
+    if (!pl || Object.keys(pl).length >= MAX) { db.ref("finv/"+pid+"/"+from).remove(); return; }
+  } catch (e) {}
   invNow = { from, r: v.r, n: v.n };
   const av = $("invAv"); av.textContent = ""; av.appendChild(avEl(v.a ? "e:" + v.a : ""));
   $("invTitle").textContent = (v.n || "好友") + " 邀請你一起玩";
@@ -508,8 +512,13 @@ function confirmLeave(){ if (!game || game.phase==="lobby" || game.phase==="end"
 $("btnShare").onclick = () => { renderInvite(); $("invSheet").classList.remove("hide"); };
 $("invClose").onclick = () => $("invSheet").classList.add("hide");
 $("invSheet").onclick = e => { if (e.target === $("invSheet")) $("invSheet").classList.add("hide"); };
+const roomUrl = () => location.origin + location.pathname + "?r=" + code + "&openExternalBrowser=1";
+$("invCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText("來玩你畫我猜！房號 " + code + " " + roomUrl()); toast("連結已複製，貼給朋友就好"); }
+  catch (e) { toast("房號：" + code); }
+};
 $("invLink").onclick = async () => {
-  const url = location.origin + location.pathname + "?r=" + code + "&openExternalBrowser=1";
+  const url = roomUrl();
   const text = "來玩你畫我猜！房號 " + code;
   try { if (navigator.share) { await navigator.share({ title:"你畫我猜", text, url }); return; } } catch(e){ return; }
   try { await navigator.clipboard.writeText(text + " " + url); toast("邀請連結已複製"); } catch(e){ toast("房號：" + code); }
@@ -941,7 +950,7 @@ function render(){
   const pl = $("players"); pl.textContent = "";
   sorted().sort((a,b)=>(players[b].score||0)-(players[a].score||0)).forEach(p => {
     const d = el("div","pl"+(p===me?" me":"")+(p===g.drawer&&ph!=="lobby"&&ph!=="end"?" dr":"")+(g.guessed&&g.guessed[p]&&ph==="draw"?" ok":""));
-    if (p !== me) { d.title = "點一下加好友"; d.onclick = () => { const v = players[p] || {}; const emo = typeof v.av === "string" && v.av.startsWith("e:") ? v.av.slice(2) : ""; toast(addFriend(p, v.name, emo) ? "已加「" + (v.name || "") + "」為好友" : "「" + (v.name || "") + "」已經是好友了"); }; }
+    if (p !== me) { d.title = "點一下加好友"; d.onclick = () => { const v = players[p] || {}; const emo = typeof v.av === "string" && v.av.startsWith("e:") ? v.av.slice(2) : ""; toast(addFriend(p, v.name, emo) ? "已加「" + (v.name || "") + "」為好友" : "「" + (v.name || "") + "」已經是好友了"); render(); }; }
     if (p !== me && friends[p]) d.classList.add("fr");
     d.appendChild(avEl(players[p].av));
     const tx = el("div");
