@@ -77,7 +77,10 @@ button.big{min-height:56px;font-size:20px}
 @keyframes down{from{transform:translateY(-140%)}}
 .invcard .it{flex:1;display:grid;line-height:1.35}.invcard .it b{font-size:15px}.invcard .it span{font-size:13px;color:var(--soft)}
 .invcard button{min-height:40px;padding:0 14px}.invcard .x{border:0;box-shadow:none;background:none;padding:0 6px;color:var(--soft);font-size:18px}
-.ver{margin:14px 0 0;font-size:12px;color:#7a6400;text-align:center}
+.ver{margin:14px 0 0;font-size:12px;color:#7a6400;text-align:center;text-decoration:underline;cursor:pointer;min-height:24px}
+.logbody{max-height:62vh;overflow:auto;display:grid;gap:14px}
+.logv h3{margin:0;font-size:17px}.logv small{color:var(--soft);font-size:12px}
+.logv b{display:block;margin-top:6px;font-size:14px}.logv ul{margin:4px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
 .prof{width:100%;max-width:400px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px;font-weight:700;color:#5a4a00}
 button.link{background:none;border:0;box-shadow:none;min-height:36px;padding:0 4px;text-decoration:underline;font-size:14px;color:var(--ink)}
 .xtabs{display:flex}.xtabs button{flex:1}
@@ -268,6 +271,14 @@ button.link{background:none;border:0;box-shadow:none;min-height:36px;padding:0 4
   <button type="button" id="instX" class="x" aria-label="關閉">✕</button>
 </div>
 
+<div id="logSheet" class="sheet hide" role="dialog" aria-label="更新日誌">
+  <div class="sheetbox">
+    <b>更新日誌</b>
+    <div id="logBody" class="logbody"></div>
+    <button type="button" id="logClose">關閉</button>
+  </div>
+</div>
+
 <div id="invSheet" class="sheet hide" role="dialog" aria-label="邀請好友">
   <div class="sheetbox">
     <b>邀請好友一起玩</b>
@@ -321,6 +332,7 @@ button.link{background:none;border:0;box-shadow:none;min-height:36px;padding:0 4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="words.js"></script>
+<script src="changelog.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

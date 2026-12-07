@@ -1,7 +1,9 @@
 {
 const $ = id => document.getElementById(id);
-const APP_V = 28;          // 內部編號：每次更新都 +1，並同步改 version.json 和 sw.js
-const APP_LABEL = "1.1";   // 顯示給玩家看的版本號
+// 版本號統一寫在 changelog.js 的 APP_VERSION（同步改 version.json、sw.js 第一行）
+const APP_V = window.APP_VERSION || "0.0.0";
+const verCmp = (x, y) => { const p = s => String(typeof s === "number" ? "0.0." + s : (s || "0")).split(".").map(n => parseInt(n, 10) || 0);
+  const A = p(x), B = p(y); for (let i = 0; i < 3; i++) { if ((A[i]||0) !== (B[i]||0)) return (A[i]||0) - (B[i]||0); } return 0; };
 const MAX = 6, ROUNDS = 6, CHOOSE_MS = 15000, REVEAL_MS = 5000;
 const COLORS = ["#000000","#6b6b6b","#bdbdbd","#ffffff","#e63946","#ff8fab","#ff9f1c","#ffd23f",
                 "#f5c9a6","#c68642","#8d5524","#8ac926","#2a9d3f","#1b5e20","#8ecae6","#3a86ff","#1d3557","#8338ec"];
@@ -429,7 +431,7 @@ async function createRoom(n, pub){
 }
 async function joinCode(c, n, quiet){
   const m = await db.ref("rooms/"+c+"/meta").get();
-  if (m.exists() && (m.val().v || 0) > APP_V) { updateNow(c); return false; }   // 房間是新版開的 → 先更新再進
+  if (m.exists() && verCmp(m.val().v, APP_V) > 0) { updateNow(c); return false; }   // 房間是新版開的 → 先更新再進
   if (!m.exists()) { if (!quiet) $("homeErr").textContent = "找不到房號 " + c; return false; }
   return enter(c, n, quiet);
 }
@@ -479,7 +481,23 @@ codeIn.addEventListener("input", async () => {
 });
 codeIn.addEventListener("focus", paintPin); codeIn.addEventListener("blur", paintPin);
 if (invite) setBusy(false);
-$("ver").textContent = "版本 v" + APP_LABEL;
+$("ver").textContent = "版本 v" + APP_V + "・更新日誌";
+$("ver").onclick = () => {
+  const box = $("logBody"); box.textContent = "";
+  (window.CHANGELOG || []).forEach(r => {
+    const sec = el("section","logv");
+    sec.appendChild(el("h3", null, "v" + r.v + "　" + (r.title || "")));
+    sec.appendChild(el("small", null, r.d || ""));
+    [["新增", r.add], ["修正", r.fix]].forEach(([h, list]) => {
+      if (!list || !list.length) return;
+      sec.appendChild(el("b", null, h)); const ul = el("ul"); list.forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul);
+    });
+    box.appendChild(sec);
+  });
+  $("logSheet").classList.remove("hide");
+};
+$("logClose").onclick = () => $("logSheet").classList.add("hide");
+$("logSheet").onclick = e => { if (e.target === $("logSheet")) $("logSheet").classList.add("hide"); };
 
 // ---------- 自動更新：不用停機，大家最多一分鐘內換成新版 ----------
 let updating = false;
@@ -494,8 +512,8 @@ async function checkVersion(){
   try {
     const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
-    const v = Number((await r.json()).v) || 0;
-    if (v > APP_V) newerV = v;
+    const v = (await r.json()).version;
+    if (v && verCmp(v, APP_V) > 0) newerV = v;
   } catch (e) {}
   maybeUpdate();
 }
@@ -787,7 +805,7 @@ let fewAt = 0;
 function tooFew(){ if (sorted().length >= 2) { fewAt = 0; return false; } fewAt = fewAt || Date.now(); return Date.now() - fewAt > GRACE; }
 function hostTick(){
   if (!game || !meta || meta.host !== pid) return;
-  if ((meta.v || 0) < APP_V) R.child("meta/v").set(APP_V);
+  if (verCmp(meta.v, APP_V) < 0) R.child("meta/v").set(APP_V);
   const g = game, t = now(), k = g.phase+":"+g.turn;
   if (g.phase === "choose") {
     if (gone(g.drawer)) return once(k+":gone", ()=>{ sys("出題者離開了，換下一位"); nextTurn(); });

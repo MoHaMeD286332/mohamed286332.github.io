@@ -73,10 +73,12 @@ PWA 必須用 https 網址才能「加入主畫面」。
 | firebase-config.js | Firebase 設定 |
 | manifest.webmanifest / sw.js / icon-192.png / icon-512.png | PWA 安裝與離線快取 |
 | version.json | 目前版本號，用來自動更新 |
+| changelog.js / CHANGELOG.md | 版本號與更新日誌 |
 | database.rules.json | Realtime Database 規則 |
 
 ## 備註
 - 更新不用停機：遊戲每分鐘檢查 `version.json`，有新版時在首頁直接更新；在房間裡會等回到大廳或這局結束才更新，更新完自動回到同一個房間、分數保留
-- 目前版本：v1.1（首頁最下方顯示，改 `app.js` 的 `APP_LABEL`）
-- 發布新版時內部編號要一起 +1：`app.js` 的 `APP_V`、`version.json`、`sw.js` 第一行（目前都是 28）
+- 目前版本：**v1.1.0**（首頁最下方顯示，點一下看更新日誌；完整紀錄見 `CHANGELOG.md`）
+- 版本號規則：修 bug → 第三碼 +1；新功能 → 第二碼 +1；大改版 → 第一碼 +1
+- 發布新版時改這三處並保持一致：`changelog.js`（`APP_VERSION` 和日誌）、`version.json`、`sw.js` 第一行
 - Firebase 規則按「發布」立即生效，不會清掉房間，也不用停機

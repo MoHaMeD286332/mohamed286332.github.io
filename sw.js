@@ -1,5 +1,5 @@
-const CACHE = "dg-v28";
-const SHELL = ["./", "index.html", "version.json", "app.js", "words.js", "firebase-config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "dg-1.1.0";
+const SHELL = ["./", "index.html", "version.json", "app.js", "words.js", "changelog.js", "firebase-config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 // 自家檔案：網路優先、離線用快取；Firebase 連線不經過快取
