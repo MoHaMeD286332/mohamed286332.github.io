@@ -140,6 +140,7 @@ function moved(){
   pid = "p" + Math.random().toString(36).slice(2, 10); ls.set("dg_pid", pid);
   stats = { g:0, w:0, s:0, c:0, d:0 }; ls.set("dg_stats", "{}"); friends = {}; ls.set("dg_friends", "{}"); renderFriends(); mySeen = new Uint8Array(SEEN_BITS / 8); ls.set("dg_seen", "");
   paintStats(); toast("你的資料已經搬到其他手機，這支手機改用新身分");
+  $("myFc").textContent = myFc(); listenInvites();
 }
 const xErr = t => { $("xErr").textContent = t || ""; };
 function xTab(tab){
@@ -266,6 +267,67 @@ $("fcAdd").onclick = async () => {
     toast(v && v.n ? "已加「" + v.n + "」為好友" : "已加入好友（對方上線後會顯示名字）");
   } catch (e) { toast("加入失敗，請檢查網路"); }
 };
+// ---------- 邀請好友一起玩 ----------
+const invSentAt = {};
+function renderInvite(){
+  const box = $("invList"); box.textContent = "";
+  const t = now(), ids = Object.keys(friends);
+  if (!ids.length) { box.appendChild(el("p","empty","還沒有好友。點房間裡別人的名字，或在首頁輸入好友碼就能加")); return; }
+  const live = fp => { const o = fOnline[fp]; return o && t - (o.t || 0) < 45000 ? o : null; };
+  ids.sort((x, y) => (live(y) ? 1 : 0) - (live(x) ? 1 : 0));
+  ids.forEach(fp => {
+    const f = friends[fp], o = live(fp), row = el("div","friend");
+    row.appendChild(el("i","dot"+(o ? " on" : ""))); row.appendChild(avEl(f.a ? "e:" + f.a : ""));
+    const info = el("div","fi"); info.appendChild(el("b", null, f.n || "好友"));
+    const here = o && o.r === code;
+    info.appendChild(el("small", null, !o ? "離線" : here ? "已經在這個房間" : o.r ? "在其他房間（" + o.r + "）" : "在線上"));
+    row.appendChild(info);
+    const recent = Date.now() - (invSentAt[fp] || 0) < 15000;
+    const b = el("button", o && !here && !recent ? "alt" : null, recent ? "已邀請" : "邀請");
+    b.disabled = !o || here || recent || Object.keys(players).length >= MAX;
+    b.onclick = () => {
+      if (!db || !R) return;
+      const emo = typeof myAv === "string" && myAv.startsWith("e:") ? myAv.slice(2) : "";
+      db.ref("finv/"+fp+"/"+pid).set({ n: ls.get("dg_name") || "", a: emo, r: code, t: now() });
+      invSentAt[fp] = Date.now(); toast("已邀請「" + (f.n || "") + "」"); renderInvite();
+      setTimeout(renderInvite, 15100);
+    };
+    row.appendChild(b); box.appendChild(row);
+  });
+}
+// 收到邀請
+let invNow = null, invHideT = 0;
+function showInvite(from, v){
+  if (!v || !v.r || now() - (v.t || 0) > 90000 || (R && code === v.r)) { if (db) db.ref("finv/"+pid+"/"+from).remove(); return; }
+  invNow = { from, r: v.r, n: v.n };
+  const av = $("invAv"); av.textContent = ""; av.appendChild(avEl(v.a ? "e:" + v.a : ""));
+  $("invTitle").textContent = (v.n || "好友") + " 邀請你一起玩";
+  $("invSub").textContent = "房間 " + v.r + (R ? "・會離開目前的房間" : "");
+  $("invCard").classList.remove("hide"); sfx.join();
+  clearTimeout(invHideT); invHideT = setTimeout(() => closeInvite(), 30000);
+}
+function closeInvite(){ $("invCard").classList.add("hide"); if (invNow && db) db.ref("finv/"+pid+"/"+invNow.from).remove(); invNow = null; }
+$("invNo").onclick = closeInvite;
+$("invGo").onclick = async () => {
+  if (!invNow) return;
+  const r = invNow.r; closeInvite();
+  if (R) leave();
+  const n = ls.get("dg_name") || $("name").value.trim();
+  if (!n) { $("code").value = r; toast("先輸入暱稱，再按「加入房間」"); invite = r; setBusy(false); $("name").focus(); return; }
+  setBusy(true); $("homeErr").textContent = "";
+  try { await joinCode(r, n); } catch (e) { $("homeErr").textContent = "加入失敗，請檢查網路"; }
+  setBusy(false);
+};
+let invRef = null;
+function listenInvites(){
+  if (!db) return;
+  if (invRef) invRef.off();
+  invRef = db.ref("finv/"+pid);
+  invRef.on("child_added", s => showInvite(s.key, s.val()));
+  invRef.on("child_changed", s => showInvite(s.key, s.val()));
+}
+setTimeout(listenInvites, 900);
+
 // 自己的在線狀態：好友看得到你在不在線、在哪個房間
 function pushOnline(){
   if (!db || document.hidden) return;
@@ -443,7 +505,10 @@ function leave(){
 }
 $("btnLeave").onclick = () => { if (confirmLeave()) leave(); };
 function confirmLeave(){ if (!game || game.phase==="lobby" || game.phase==="end") return true; if ($("btnLeave").dataset.sure) return true; $("btnLeave").dataset.sure=1; $("btnLeave").textContent="確定?"; setTimeout(()=>{delete $("btnLeave").dataset.sure;$("btnLeave").textContent="離開"},2500); return false; }
-$("btnShare").onclick = async () => {
+$("btnShare").onclick = () => { renderInvite(); $("invSheet").classList.remove("hide"); };
+$("invClose").onclick = () => $("invSheet").classList.add("hide");
+$("invSheet").onclick = e => { if (e.target === $("invSheet")) $("invSheet").classList.add("hide"); };
+$("invLink").onclick = async () => {
   const url = location.origin + location.pathname + "?r=" + code + "&openExternalBrowser=1";
   const text = "來玩你畫我猜！房號 " + code;
   try { if (navigator.share) { await navigator.share({ title:"你畫我猜", text, url }); return; } } catch(e){ return; }

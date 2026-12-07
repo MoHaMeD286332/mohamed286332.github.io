@@ -16,6 +16,12 @@
         ".validate": "$pid.matches(/^p[a-z0-9]{4,12}$/)"
       }
     },
+    "finv": {
+      "$pid": {
+        ".read": true,
+        ".write": true
+      }
+    },
     "xfer": {
       "$code": {
         ".read": true,
